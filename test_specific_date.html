@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>测试特定日期</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .result { margin: 10px 0; padding: 10px; border: 1px solid #ccc; }
+        .error { color: red; }
+        .success { color: green; }
+    </style>
+</head>
+<body>
+    <h1>测试1990年5月15日10时的八字计算</h1>
+    <div id="results"></div>
+    
+    <script src="./lunar.js"></script>
+    <script>
+        function testDate() {
+            const resultsDiv = document.getElementById('results');
+            
+            try {
+                // 测试日期：1990年5月15日10时
+                const year = 1990;
+                const month = 5;
+                const day = 15;
+                const hour = 10;
+                const minute = 0;
+                const timezone = 8;
+                
+                // 创建日期对象并应用时区偏移
+                const solarDate = new Date(year, month - 1, day, hour, minute);
+                const timezoneOffset = parseInt(timezone);
+                const adjustedDate = new Date(solarDate.getTime() - (timezoneOffset - 8) * 60 * 60 * 1000);
+
+                resultsDiv.innerHTML += `<div class="result">
+                    <strong>输入:</strong> ${year}年${month}月${day}日 ${hour}:${minute}<br>
+                    <strong>原始日期:</strong> ${solarDate}<br>
+                    <strong>调整后日期:</strong> ${adjustedDate}
+                </div>`;
+
+                // 使用lunar.js计算
+                const solar = Solar.fromDate(adjustedDate);
+                const lunar = solar.getLunar();
+                
+                // 获取八字
+                const baZi = lunar.getBaZi();
+                const yearGanZhi = baZi[0];
+                const monthGanZhi = baZi[1];
+                const dayGanZhi = baZi[2];
+                const hourGanZhi = baZi[3];
+
+                resultsDiv.innerHTML += `<div class="result success">
+                    <strong>lunar.js计算结果:</strong><br>
+                    八字: ${yearGanZhi} ${monthGanZhi} ${dayGanZhi} ${hourGanZhi}<br>
+                    日主: ${dayGanZhi.charAt(0)}<br>
+                    农历: ${lunar.getYearInChinese()}年${lunar.getMonthInChinese()}月${lunar.getDayInChinese()}<br>
+                    生肖: ${lunar.getYearShengXiao()}
+                </div>`;
+                
+                // 我的手动计算结果（之前测试的结果）
+                const myResult = "庚午 癸巳 庚辰 辛巳";
+                
+                resultsDiv.innerHTML += `<div class="result">
+                    <strong>我的Dart算法结果:</strong><br>
+                    八字: ${myResult}<br>
+                    日主: 庚
+                </div>`;
+                
+                // 对比结果
+                const lunarResult = `${yearGanZhi} ${monthGanZhi} ${dayGanZhi} ${hourGanZhi}`;
+                const isMatch = lunarResult === myResult;
+                
+                resultsDiv.innerHTML += `<div class="result ${isMatch ? 'success' : 'error'}">
+                    <strong>${isMatch ? '✓ 结果匹配' : '✗ 结果不匹配'}</strong><br>
+                    ${isMatch ? '算法正确' : '需要修正算法'}
+                </div>`;
+                
+            } catch (error) {
+                resultsDiv.innerHTML += `<div class="result error">
+                    <strong>计算错误:</strong> ${error.message}
+                </div>`;
+                console.error('计算错误:', error);
+            }
+        }
+        
+        // 页面加载完成后运行测试
+        window.addEventListener('load', testDate);
+    </script>
+</body>
+</html>

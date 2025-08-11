@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>八字计算器</title>
+</head>
+<body>
+    <script src="../js/lunar.js"></script>
+    <script>
+        // 地支藏干对照表
+        const hiddenStems = {
+            '子': ['癸'],
+            '丑': ['己', '癸', '辛'],
+            '寅': ['甲', '丙', '戊'],
+            '卯': ['乙'],
+            '辰': ['戊', '乙', '癸'],
+            '巳': ['丙', '庚', '戊'],
+            '午': ['丁', '己'],
+            '未': ['己', '丁', '乙'],
+            '申': ['庚', '壬', '戊'],
+            '酉': ['辛'],
+            '戌': ['戊', '辛', '丁'],
+            '亥': ['壬', '甲']
+        };
+
+        // 十神计算函数
+        function getTenGod(targetStem, dayStem) {
+            const stems = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'];
+            const dayIndex = stems.indexOf(dayStem);
+            const targetIndex = stems.indexOf(targetStem);
+            
+            if (dayIndex === -1 || targetIndex === -1) return '';
+            
+            const dayYinYang = dayIndex % 2;
+            const targetYinYang = targetIndex % 2;
+            const diff = (targetIndex - dayIndex + 10) % 10;
+            
+            if (diff === 0) return '比肩';
+            if (diff === 1) return dayYinYang === targetYinYang ? '比肩' : '劫财';
+            if (diff === 2) return dayYinYang === 0 ? '食神' : '伤官';
+            if (diff === 3) return dayYinYang === 1 ? '食神' : '伤官';
+            if (diff === 4) return dayYinYang === 0 ? '偏财' : '正财';
+            if (diff === 5) return dayYinYang === 1 ? '偏财' : '正财';
+            if (diff === 6) return dayYinYang === 0 ? '七杀' : '正官';
+            if (diff === 7) return dayYinYang === 1 ? '七杀' : '正官';
+            if (diff === 8) return dayYinYang === 0 ? '偏印' : '正印';
+            if (diff === 9) return dayYinYang === 1 ? '偏印' : '正印';
+            
+            return '';
+        }
+
+        // 获取五行
+        function getWuxing(gan) {
+            const wuxingMap = {
+                '甲': '木', '乙': '木',
+                '丙': '火', '丁': '火',
+                '戊': '土', '己': '土',
+                '庚': '金', '辛': '金',
+                '壬': '水', '癸': '水'
+            };
+            return wuxingMap[gan] || '';
+        }
+
+        // 获取地支五行
+        function getBranchWuxing(branch) {
+            const branchWuxingMap = {
+                '子': '水', '亥': '水',
+                '寅': '木', '卯': '木',
+                '巳': '火', '午': '火',
+                '申': '金', '酉': '金',
+                '辰': '土', '戌': '土', '丑': '土', '未': '土'
+            };
+            return branchWuxingMap[branch] || '';
+        }
+
+        // 获取时辰名称
+        function getTimeInfo(hour) {
+            if (hour === 23 || hour === 0) return '子时';
+            if (hour === 1 || hour === 2) return '丑时';
+            if (hour === 3 || hour === 4) return '寅时';
+            if (hour === 5 || hour === 6) return '卯时';
+            if (hour === 7 || hour === 8) return '辰时';
+            if (hour === 9 || hour === 10) return '巳时';
+            if (hour === 11 || hour === 12) return '午时';
+            if (hour === 13 || hour === 14) return '未时';
+            if (hour === 15 || hour === 16) return '申时';
+            if (hour === 17 || hour === 18) return '酉时';
+            if (hour === 19 || hour === 20) return '戌时';
+            if (hour === 21 || hour === 22) return '亥时';
+            return '未知';
+        }
+
+        // 计算大运
+        function calculateDayun(monthGanZhi, birthYear, startAge, dayMaster, gender, yearGan) {
+            const ganZhiList = [
+                '甲子', '乙丑', '丙寅', '丁卯', '戊辰', '己巳', '庚午', '辛未', '壬申', '癸酉',
+                '甲戌', '乙亥', '丙子', '丁丑', '戊寅', '己卯', '庚辰', '辛巳', '壬午', '癸未',
+                '甲申', '乙酉', '丙戌', '丁亥', '戊子', '己丑', '庚寅', '辛卯', '壬辰', '癸巳',
+                '甲午', '乙未', '丙申', '丁酉', '戊戌', '己亥', '庚子', '辛丑', '壬寅', '癸卯',
+                '甲辰', '乙巳', '丙午', '丁未', '戊申', '己酉', '庚戌', '辛亥', '壬子', '癸丑',
+                '甲寅', '乙卯', '丙辰', '丁巳', '戊午', '己未', '庚申', '辛酉', '壬戌', '癸亥'
+            ];
+            
+            const startIndex = ganZhiList.indexOf(monthGanZhi);
+            const dayunList = [];
+            
+            // 判断顺排还是逆排
+            const yearGanIndex = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'].indexOf(yearGan);
+            const isYangYear = yearGanIndex % 2 === 0;
+            const isShunPai = (isYangYear && gender === 'male') || (!isYangYear && gender === 'female');
+            
+            for (let i = 0; i < 8; i++) {
+                const stepStartAge = startAge + i * 10;
+                const stepEndAge = stepStartAge + 9;
+                const startYear = birthYear + stepStartAge;
+                const endYear = startYear + 9;
+                
+                const offset = isShunPai ? i + 1 : -i - 1;
+                const dayunIndex = (startIndex + offset + 60) % 60;
+                const dayunGanZhi = ganZhiList[dayunIndex];
+                
+                const dayunWuXing = getWuxing(dayunGanZhi[0]);
+                const dayunShiShen = getTenGod(dayunGanZhi[0], dayMaster);
+                
+                dayunList.push({
+                    age: stepStartAge + '-' + stepEndAge + '岁',
+                    year: startYear + '-' + endYear,
+                    ganzhi: dayunGanZhi,
+                    wuxing: dayunWuXing,
+                    shishen: dayunShiShen
+                });
+            }
+            
+            return dayunList;
+        }
+
+        // 计算藏干信息
+        function calculateCangGan(yearGanZhi, monthGanZhi, dayGanZhi, hourGanZhi, dayMaster) {
+            function getCangGanShishen(branch) {
+                const stems = hiddenStems[branch] || [];
+                return stems.map(stem => getTenGod(stem, dayMaster));
+            }
+            
+            return {
+                yearGanShishen: getTenGod(yearGanZhi[0], dayMaster),
+                yearZhiShishen: getCangGanShishen(yearGanZhi[1]),
+                monthGanShishen: getTenGod(monthGanZhi[0], dayMaster),
+                monthZhiShishen: getCangGanShishen(monthGanZhi[1]),
+                dayZhiShishen: getCangGanShishen(dayGanZhi[1]),
+                hourGanShishen: getTenGod(hourGanZhi[0], dayMaster),
+                hourZhiShishen: getCangGanShishen(hourGanZhi[1])
+            };
+        }
+
+        // 主计算函数
+        function calculateBaziJS(year, month, day, hour, minute, timezone, gender) {
+            try {
+                // 创建日期对象并应用时区偏移
+                const solarDate = new Date(year, month - 1, day, hour, minute);
+                const timezoneOffset = parseInt(timezone);
+                const adjustedDate = new Date(solarDate.getTime() - (timezoneOffset - 8) * 60 * 60 * 1000);
+
+                // 使用lunar.js计算
+                const solar = Solar.fromDate(adjustedDate);
+                const lunar = solar.getLunar();
+                
+                // 获取八字
+                const baZi = lunar.getBaZi();
+                const yearGanZhi = baZi[0];
+                const monthGanZhi = baZi[1];
+                const dayGanZhi = baZi[2];
+                const hourGanZhi = baZi[3];
+                
+                const dayGan = dayGanZhi.charAt(0);
+                
+                // 构建结果
+                const result = {
+                    baziData: [
+                        {
+                            label: '年柱',
+                            value: yearGanZhi,
+                            wuxing: getWuxing(yearGanZhi[0]),
+                            shishen: getTenGod(yearGanZhi[0], dayGan)
+                        },
+                        {
+                            label: '月柱',
+                            value: monthGanZhi,
+                            wuxing: getWuxing(monthGanZhi[0]),
+                            shishen: getTenGod(monthGanZhi[0], dayGan)
+                        },
+                        {
+                            label: '日柱',
+                            value: dayGanZhi,
+                            wuxing: getWuxing(dayGanZhi[0]),
+                            shishen: '日主'
+                        },
+                        {
+                            label: '时柱',
+                            value: hourGanZhi,
+                            wuxing: getWuxing(hourGanZhi[0]),
+                            shishen: getTenGod(hourGanZhi[0], dayGan)
+                        }
+                    ],
+                    dayMaster: dayGan,
+                    cangGanInfo: calculateCangGan(yearGanZhi, monthGanZhi, dayGanZhi, hourGanZhi, dayGan),
+                    dayunData: calculateDayun(monthGanZhi, year, 3, dayGan, gender, yearGanZhi[0]),
+                    timeInfo: getTimeInfo(hour),
+                    lunarInfo: {
+                        year: lunar.getYearInChinese() + '年',
+                        month: lunar.getMonthInChinese() + '月',
+                        day: lunar.getDayInChinese(),
+                        zodiac: lunar.getYearShengXiao()
+                    }
+                };
+                
+                return JSON.stringify(result);
+                
+            } catch (error) {
+                throw new Error('八字计算失败: ' + error.message);
+            }
+        }
+
+        // 暴露给Flutter的接口
+        window.calculateBazi = calculateBaziJS;
+    </script>
+</body>
+</html>

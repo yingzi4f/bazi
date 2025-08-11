@@ -1,0 +1,426 @@
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+import '../models/bazi_info.dart';
+import 'deepseek_prompts.dart';
+import 'bazi_api_service.dart';
+import 'shishen_calculator.dart';
+
+class DeepSeekApiService {
+  static const String baseUrl = 'https://api.deepseek.com/v1';
+  static const String model = 'deepseek-chat';
+  
+  String? _apiKey;
+  String? _currentConversationId;
+  List<Map<String, String>> _conversationHistory = [];
+
+  // 单例模式
+  static final DeepSeekApiService _instance = DeepSeekApiService._internal();
+  factory DeepSeekApiService() => _instance;
+  DeepSeekApiService._internal();
+
+  /// 从设置中加载API密钥
+  Future<void> loadApiKeyFromSettings() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      _apiKey = prefs.getString('apiKey');
+    } catch (error) {
+      print('无法从设置中加载API密钥: $error');
+    }
+  }
+
+  /// 设置API密钥
+  void setApiKey(String apiKey) {
+    _apiKey = apiKey;
+  }
+
+  /// 检查是否配置了API密钥
+  bool hasApiKey() {
+    return _apiKey != null && _apiKey!.trim().isNotEmpty;
+  }
+
+  /// 检查是否启用了离线模式
+  Future<bool> isOfflineMode() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getBool('offlineMode') ?? false;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  /// 创建新的对话会话
+  String createNewConversation() {
+    _currentConversationId = DateTime.now().millisecondsSinceEpoch.toString();
+    _conversationHistory.clear();
+    return _currentConversationId!;
+  }
+
+  /// 添加消息到对话历史
+  void addMessage(String role, String content) {
+    _conversationHistory.add({
+      'role': role,
+      'content': content,
+    });
+  }
+
+  /// 发送请求到DeepSeek API
+  Future<String> sendRequest(List<Map<String, String>> messages, {
+    double temperature = 0.7,
+    int maxTokens = 2000,
+  }) async {
+    // 检查是否启用离线模式
+    if (await isOfflineMode()) {
+      throw Exception('离线模式已启用，将使用模拟数据');
+    }
+
+    // 重新加载API密钥
+    await loadApiKeyFromSettings();
+
+    if (!hasApiKey()) {
+      throw Exception('API密钥未设置，请在设置页面配置API密钥');
+    }
+
+    return await _makeApiRequest(messages, temperature: temperature, maxTokens: maxTokens);
+  }
+
+  /// 测试API连接（不检查设置，直接使用当前实例的API密钥）
+  Future<String> testApiConnection(List<Map<String, String>> messages, {
+    double temperature = 0.7,
+    int maxTokens = 2000,
+  }) async {
+    if (!hasApiKey()) {
+      throw Exception('API密钥未设置');
+    }
+
+    // 验证消息格式
+    if (messages.isEmpty) {
+      throw Exception('测试消息不能为空');
+    }
+
+    for (final message in messages) {
+      if (!message.containsKey('role') || !message.containsKey('content')) {
+        throw Exception('消息格式错误：缺少role或content字段');
+      }
+    }
+
+    return await _makeApiRequest(messages, temperature: temperature, maxTokens: maxTokens);
+  }
+
+  /// 实际的API请求方法
+  Future<String> _makeApiRequest(List<Map<String, String>> messages, {
+    double temperature = 0.7,
+    int maxTokens = 2000,
+  }) async {
+
+    final requestData = {
+      'model': model,
+      'messages': messages,
+      'temperature': temperature,
+      'max_tokens': maxTokens,
+      'stream': false,
+    };
+
+    try {
+      // 验证API密钥格式
+      if (_apiKey == null || _apiKey!.isEmpty) {
+        throw Exception('API密钥为空');
+      }
+
+      final response = await http.post(
+        Uri.parse('$baseUrl/chat/completions'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $_apiKey',
+        },
+        body: jsonEncode(requestData),
+      ).timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        if (data is Map<String, dynamic> &&
+            data['choices'] != null &&
+            data['choices'] is List &&
+            data['choices'].isNotEmpty) {
+          final choice = data['choices'][0];
+          if (choice is Map<String, dynamic> &&
+              choice['message'] is Map<String, dynamic> &&
+              choice['message']['content'] is String) {
+            final assistantMessage = choice['message']['content'] as String;
+            addMessage('assistant', assistantMessage);
+            return assistantMessage;
+          } else {
+            throw Exception('API响应格式错误：消息内容格式不正确');
+          }
+        } else {
+          throw Exception('API响应格式错误：缺少choices字段或为空');
+        }
+      } else {
+        String errorDetail = '';
+        try {
+          final errorData = jsonDecode(response.body);
+          if (errorData is Map<String, dynamic> && errorData['error'] != null) {
+            errorDetail = errorData['error']['message'] ?? response.body;
+          } else {
+            errorDetail = response.body;
+          }
+        } catch (e) {
+          errorDetail = response.body;
+        }
+        throw Exception('HTTP ${response.statusCode}: $errorDetail');
+      }
+    } catch (error) {
+      print('DeepSeek API调用失败: $error');
+
+      // 提供更详细的错误信息
+      if (error.toString().contains('SocketException')) {
+        throw Exception('网络连接失败：无法连接到DeepSeek服务器，请检查网络连接');
+      } else if (error.toString().contains('TimeoutException')) {
+        throw Exception('请求超时：连接DeepSeek服务器超时，请稍后重试');
+      } else if (error.toString().contains('HandshakeException')) {
+        throw Exception('SSL连接失败：无法建立安全连接，请检查网络设置');
+      } else if (error.toString().contains('ClientException')) {
+        throw Exception('客户端错误：${error.toString()}');
+      } else {
+        rethrow;
+      }
+    }
+  }
+
+  /// 获取八字分析
+  Future<String> getBaziAnalysis(BaziApiResponse baziResponse) async {
+    // 如果没有当前对话，创建新对话
+    if (_currentConversationId == null) {
+      createNewConversation();
+    }
+
+    final prompt = DeepSeekPrompts.buildBaziAnalysisPrompt(
+      yearPillar: baziResponse.yearPillar,
+      monthPillar: baziResponse.monthPillar,
+      dayPillar: baziResponse.dayPillar,
+      hourPillar: baziResponse.hourPillar,
+      gender: baziResponse.sex == 1 ? 'male' : 'female',
+      yearGanStars: [baziResponse.ss.isNotEmpty ? baziResponse.ss[0] : ''],
+      yearZhiStars: baziResponse.cgss.isNotEmpty ? baziResponse.cgss[0] : [],
+      monthGanStars: [baziResponse.ss.length > 1 ? baziResponse.ss[1] : ''],
+      monthZhiStars: baziResponse.cgss.length > 1 ? baziResponse.cgss[1] : [],
+      dayZhiStars: baziResponse.cgss.length > 2 ? baziResponse.cgss[2] : [],
+      hourGanStars: [baziResponse.ss.length > 3 ? baziResponse.ss[3] : ''],
+      hourZhiStars: baziResponse.cgss.length > 3 ? baziResponse.cgss[3] : [],
+    );
+
+    // 设置系统提示
+    if (_conversationHistory.isEmpty) {
+      addMessage('system', DeepSeekPrompts.systemPrompt);
+    }
+
+    addMessage('user', prompt);
+    return await sendRequest(_conversationHistory);
+  }
+
+  /// 获取大运分析
+  Future<String> getDayunAnalysis(BaziApiResponse baziResponse) async {
+    // 构建大运信息列表
+    List<DayunInfo> dayunList = [];
+    for (int i = 0; i < baziResponse.dayun.length && i < 8; i++) {
+      final dayunPillar = baziResponse.dayun[i];
+      final startAge = baziResponse.qiyunsui + (i * 10);
+      final endAge = startAge + 9;
+      
+      final dayunInfo = ShishenCalculator.calculateDayunShishen(
+        dayMaster: baziResponse.dayMaster,
+        dayunPillar: dayunPillar,
+        index: i + 1,
+        startAge: startAge,
+        endAge: endAge,
+      );
+      
+      dayunList.add(dayunInfo);
+    }
+
+    final prompt = DeepSeekPrompts.buildDayunAnalysisPrompt(dayunList: dayunList);
+    
+    addMessage('user', prompt);
+    return await sendRequest(_conversationHistory);
+  }
+
+  /// 分析大运
+  Future<String> analyzeDayun(List<DayunData> dayunData) async {
+    final userPrompt = '请分析我的大运信息。';
+
+    addMessage('user', userPrompt);
+
+    return await sendRequest(_conversationHistory);
+  }
+
+  /// 人生境况分析
+  Future<String> analyzeLifeSituation({
+    required int age,
+    required List<String> selectedLabels,
+    required String? customCareer,
+  }) async {
+    final prompt = DeepSeekPrompts.buildLifeSituationPrompt(
+      age: age,
+      selectedTags: selectedLabels,
+      customCareer: customCareer,
+    );
+
+    addMessage('user', prompt);
+    return await sendRequest(_conversationHistory);
+  }
+
+  /// 流年预测
+  Future<String> generateForecast(String dayMaster) async {
+    // 生成未来5年流年信息
+    final currentYear = DateTime.now().year;
+    List<LiunianInfo> liunianList = [];
+    
+    for (int i = 0; i < 5; i++) {
+      final year = currentYear + i;
+      final liunianInfo = ShishenCalculator.calculateLiunianShishen(
+        dayMaster: dayMaster,
+        year: year,
+      );
+      liunianList.add(liunianInfo);
+    }
+
+    final prompt = DeepSeekPrompts.buildForecastPrompt(liunianList: liunianList);
+    
+    addMessage('user', prompt);
+    return await sendRequest(_conversationHistory);
+  }
+
+  /// 人物比喻
+  Future<String> generateCharacterAnalogy() async {
+    final prompt = DeepSeekPrompts.buildLiteraryCharacterPrompt();
+
+    addMessage('user', prompt);
+    return await sendRequest(_conversationHistory);
+  }
+
+  /// 自定义分析
+  Future<String> customAnalysis(String customPrompt, {Map<String, dynamic>? context}) async {
+    final prompt = DeepSeekPrompts.buildCustomFunctionPrompt(customPrompt: customPrompt);
+
+    addMessage('user', prompt);
+    return await sendRequest(_conversationHistory);
+  }
+
+  /// 获取当前对话历史
+  Map<String, dynamic> getConversationHistory() {
+    return {
+      'conversationId': _currentConversationId,
+      'history': _conversationHistory,
+    };
+  }
+
+  /// 恢复对话历史
+  void restoreConversation(String conversationId, List<Map<String, String>> history) {
+    _currentConversationId = conversationId;
+    _conversationHistory = history;
+  }
+}
+
+/// 模拟API调用（开发测试用）
+class MockApiService {
+  String? _currentConversationId;
+  List<Map<String, String>> _conversationHistory = [];
+
+  String createNewConversation() {
+    _currentConversationId = DateTime.now().millisecondsSinceEpoch.toString();
+    _conversationHistory.clear();
+    return _currentConversationId!;
+  }
+
+  Future<String> getBaziAnalysis(BaziApiResponse baziResponse) async {
+    await Future.delayed(const Duration(seconds: 2));
+    final genderText = baziResponse.sex == 1 ? '男' : '女';
+    return '此八字${genderText}命，年柱${baziResponse.yearPillar}，月柱${baziResponse.monthPillar}，日柱${baziResponse.dayPillar}，时柱${baziResponse.hourPillar}。整体而言，命格平衡，运势平稳，建议稳扎稳打发展事业。';
+  }
+
+  Future<String> getDayunAnalysis(BaziApiResponse baziResponse) async {
+    await Future.delayed(const Duration(milliseconds: 1500));
+    return '大运分析：此命格大运轮转有序，前期稳健发展，中期迎来转机，后期渐入佳境。各阶段皆有机遇，需把握时机。';
+  }
+
+  Future<String> analyzeDayun(List<DayunData> dayunData) async {
+    await Future.delayed(const Duration(milliseconds: 1500));
+    return '0-9岁：此运印星当令，学业顺利，家庭环境良好。10-19岁：比劫旺盛，人际关系复杂，需注意处理。20-29岁：食神生财，事业发展机会较多。';
+  }
+
+  Future<String> analyzeLifeSituation({
+    required int age,
+    required List<String> selectedLabels,
+    required String? customCareer,
+  }) async {
+    await Future.delayed(const Duration(seconds: 2));
+    final tagsText = selectedLabels.join('、');
+    return '根据您的八字和人生标签（$tagsText）分析，目前${age}岁的人生阶段适合静心学习和积累。建议在感情方面保持开放态度，在事业上可以考虑与文化、教育相关的领域。您的八字显示有贵人运，多与有智慧的人交往会对您有益。';
+  }
+
+  Future<String> generateForecast(String dayMaster) async {
+    await Future.delayed(const Duration(seconds: 2));
+    final currentYear = DateTime.now().year;
+    return '''${currentYear}年：事业运势上升，有新的发展机会，但需要注意健康。
+${currentYear + 1}年：感情运势较好，单身者有望遇到合适对象。
+${currentYear + 2}年：财运稳定，投资需谨慎，以稳为主。
+${currentYear + 3}年：人际关系复杂，需要处理好与同事朋友的关系。
+${currentYear + 4}年：整体运势向好，是实现目标的关键年份。''';
+  }
+
+  Future<String> generateCharacterAnalogy() async {
+    await Future.delayed(const Duration(seconds: 2));
+    return '您的八字特征很像《红楼梦》中的林黛玉。同样具有细腻敏感的内心世界，对美的追求很高，有着独特的艺术气质。您的印星旺盛，如黛玉般才华横溢，但有时也会因为过于敏感而多愁善感。建议像黛玉学诗作画一样，将您的才华运用到创作和文化领域中。';
+  }
+
+  Future<String> customAnalysis(String customPrompt, {Map<String, dynamic>? context}) async {
+    await Future.delayed(const Duration(seconds: 2));
+    return '基于您自定义的分析要求：$customPrompt\n\n根据您的八字配置和自定义分析要求，此人的命格特征显示出独特的个性和发展潜力。建议在相关领域深入发展，把握机遇，注意平衡各方面的关系。具体的发展方向需要结合实际情况进行调整。';
+  }
+}
+
+/// 智能选择API实例
+class ApiServiceManager {
+  static Future<dynamic> getApiInstance() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      
+      // 获取API密钥和离线模式设置
+      final apiKey = prefs.getString('apiKey');
+      final offlineMode = prefs.getBool('offlineMode') ?? false;
+
+      // 如果有有效的API密钥且未启用离线模式，优先使用真实API
+      if (!offlineMode && apiKey != null && apiKey.trim().isNotEmpty) {
+        final service = DeepSeekApiService();
+        service.setApiKey(apiKey.trim());
+        return service;
+      }
+
+      // 否则返回模拟API
+      return MockApiService();
+    } catch (error) {
+      print('无法读取设置，使用模拟API: $error');
+      return MockApiService();
+    }
+  }
+  
+  /// 强制使用真实API（用于测试）
+  static DeepSeekApiService createRealApiInstance(String apiKey) {
+    final service = DeepSeekApiService();
+    service.setApiKey(apiKey);
+    return service;
+  }
+  
+  /// 检查当前是否使用真实API
+  static Future<bool> isUsingRealApi() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final apiKey = prefs.getString('apiKey');
+      final offlineMode = prefs.getBool('offlineMode') ?? false;
+      
+      return !offlineMode && apiKey != null && apiKey.trim().isNotEmpty;
+    } catch (error) {
+      return false;
+    }
+  }
+}

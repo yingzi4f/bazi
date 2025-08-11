@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <!--
+    If you are serving your web app in a path other than the root, change the
+    href value below to reflect the base path you are serving from.
+
+    The path provided below has to start and end with a slash "/" in order for
+    it to work correctly.
+
+    For more details:
+    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
+
+    This is a placeholder for base href that will be replaced by the value of
+    the `--base-href` argument provided to `flutter build`.
+  -->
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="A new Flutter project.">
+
+  <!-- iOS meta tags & icons -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="bazism">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>bazism</title>
+  <link rel="manifest" href="manifest.json">
+</head>
+<body>
+  <!-- 加载lunar.js库 -->
+  <script src="lunar.js"></script>
+
+  <script>
+    // 为Flutter提供的八字计算函数
+    function calculateBaziWithLunar(year, month, day, hour, minute, timezone) {
+      try {
+        timezone = timezone || 8;
+
+        // 创建日期对象并应用时区偏移
+        const solarDate = new Date(year, month - 1, day, hour, minute);
+        const timezoneOffset = parseInt(timezone);
+        const adjustedDate = new Date(solarDate.getTime() - (timezoneOffset - 8) * 60 * 60 * 1000);
+
+        // 使用lunar.js计算
+        const solar = Solar.fromDate(adjustedDate);
+        const lunar = solar.getLunar();
+
+        // 获取八字
+        const baZi = lunar.getBaZi();
+
+        return {
+          year: baZi[0],
+          month: baZi[1],
+          day: baZi[2],
+          hour: baZi[3],
+          dayMaster: baZi[2].charAt(0),
+          lunarInfo: {
+            year: lunar.getYearInChinese() + '年',
+            month: lunar.getMonthInChinese() + '月',
+            day: lunar.getDayInChinese(),
+            zodiac: lunar.getYearShengXiao()
+          }
+        };
+
+      } catch (error) {
+        console.error('lunar.js计算错误:', error);
+        return null;
+      }
+    }
+
+    // 确保函数在全局作用域中可用
+    window.calculateBaziWithLunar = calculateBaziWithLunar;
+  </script>
+
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

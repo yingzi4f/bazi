@@ -1,0 +1,171 @@
+import 'package:json_annotation/json_annotation.dart';
+
+part 'bazi_info.g.dart';
+
+@JsonSerializable()
+class BaziInfo {
+  final String birthDate;
+  final String birthTime;
+  final String gender;
+  final String? name;
+  final int timestamp;
+
+  const BaziInfo({
+    required this.birthDate,
+    required this.birthTime,
+    required this.gender,
+    this.name,
+    required this.timestamp,
+  });
+
+  factory BaziInfo.fromJson(Map<String, dynamic> json) => _$BaziInfoFromJson(json);
+  Map<String, dynamic> toJson() => _$BaziInfoToJson(this);
+  
+  BaziInfo copyWith({
+    String? birthDate,
+    String? birthTime,
+    String? gender,
+    String? name,
+    int? timestamp,
+  }) {
+    return BaziInfo(
+      birthDate: birthDate ?? this.birthDate,
+      birthTime: birthTime ?? this.birthTime,
+      gender: gender ?? this.gender,
+      name: name ?? this.name,
+      timestamp: timestamp ?? this.timestamp,
+    );
+  }
+}
+
+/// 单个八字柱的数据
+@JsonSerializable()
+class BaziPillar {
+  final String tianGan;      // 天干
+  final String diZhi;        // 地支
+  final String mainStar;     // 主星（十神）
+  final List<String> hiddenStems;  // 藏干
+  final List<String> hiddenStars;  // 藏干十神
+
+  const BaziPillar({
+    required this.tianGan,
+    required this.diZhi,
+    required this.mainStar,
+    required this.hiddenStems,
+    required this.hiddenStars,
+  });
+
+  factory BaziPillar.fromJson(Map<String, dynamic> json) => _$BaziPillarFromJson(json);
+  Map<String, dynamic> toJson() => _$BaziPillarToJson(this);
+
+  String get pillar => '$tianGan$diZhi';
+}
+
+/// 完整的八字数据
+@JsonSerializable()
+class BaziData {
+  final BaziPillar yearPillar;   // 年柱
+  final BaziPillar monthPillar;  // 月柱
+  final BaziPillar dayPillar;    // 日柱
+  final BaziPillar hourPillar;   // 时柱
+  final String dayMaster;        // 日主
+  final String lunarDate;        // 阴历日期
+
+  const BaziData({
+    required this.yearPillar,
+    required this.monthPillar,
+    required this.dayPillar,
+    required this.hourPillar,
+    required this.dayMaster,
+    required this.lunarDate,
+  });
+
+  factory BaziData.fromJson(Map<String, dynamic> json) => _$BaziDataFromJson(json);
+  Map<String, dynamic> toJson() => _$BaziDataToJson(this);
+
+  List<BaziPillar> get pillars => [yearPillar, monthPillar, dayPillar, hourPillar];
+}
+
+/// 大运数据
+@JsonSerializable()
+class DayunData {
+  final String pillar;       // 干支
+  final int startAge;        // 起始年龄
+  final int endAge;          // 结束年龄
+  final String tianGan;      // 天干
+  final String diZhi;        // 地支
+
+  const DayunData({
+    required this.pillar,
+    required this.startAge,
+    required this.endAge,
+    required this.tianGan,
+    required this.diZhi,
+  });
+
+  factory DayunData.fromJson(Map<String, dynamic> json) => _$DayunDataFromJson(json);
+  Map<String, dynamic> toJson() => _$DayunDataToJson(this);
+
+  String get ageRange => '$startAge-$endAge岁';
+}
+
+/// 流年数据
+@JsonSerializable()
+class LiuNianData {
+  final int year;
+  final String ganzhi;
+  final String wuxing;
+  final String shishen;
+
+  const LiuNianData({
+    required this.year,
+    required this.ganzhi,
+    required this.wuxing,
+    required this.shishen,
+  });
+
+  factory LiuNianData.fromJson(Map<String, dynamic> json) => _$LiuNianDataFromJson(json);
+  Map<String, dynamic> toJson() => _$LiuNianDataToJson(this);
+}
+
+/// 分析历史记录
+@JsonSerializable()
+class AnalysisHistory {
+  final int id;
+  final String type;
+  final String result;
+  final List<String>? selectedLabels;
+  final String? customCareer;
+  final String? functionName;
+  final String createTime;
+
+  const AnalysisHistory({
+    required this.id,
+    required this.type,
+    required this.result,
+    this.selectedLabels,
+    this.customCareer,
+    this.functionName,
+    required this.createTime,
+  });
+
+  factory AnalysisHistory.fromJson(Map<String, dynamic> json) => _$AnalysisHistoryFromJson(json);
+  Map<String, dynamic> toJson() => _$AnalysisHistoryToJson(this);
+}
+
+/// 完整的八字分析结果
+@JsonSerializable()
+class BaziResult {
+  final BaziData baziData;
+  final List<DayunData> dayunData;
+  final String dayMaster;
+
+  const BaziResult({
+    required this.baziData,
+    required this.dayunData,
+    required this.dayMaster,
+  });
+
+  factory BaziResult.fromJson(Map<String, dynamic> json) => _$BaziResultFromJson(json);
+  Map<String, dynamic> toJson() => _$BaziResultToJson(this);
+}

@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>算法对比测试</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .test-case { margin: 20px 0; padding: 15px; border: 1px solid #ccc; }
+        .result { margin: 10px 0; }
+        .error { color: red; }
+        .success { color: green; }
+        table { border-collapse: collapse; width: 100%; margin: 10px 0; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: center; }
+        th { background-color: #f2f2f2; }
+    </style>
+</head>
+<body>
+    <h1>八字算法对比测试</h1>
+    
+    <div id="test-results"></div>
+    
+    <script src="./lunar.js"></script>
+    <script>
+        // 地支藏干对照表
+        const hiddenStems = {
+            '子': ['癸'],
+            '丑': ['己', '癸', '辛'],
+            '寅': ['甲', '丙', '戊'],
+            '卯': ['乙'],
+            '辰': ['戊', '乙', '癸'],
+            '巳': ['丙', '庚', '戊'],
+            '午': ['丁', '己'],
+            '未': ['己', '丁', '乙'],
+            '申': ['庚', '壬', '戊'],
+            '酉': ['辛'],
+            '戌': ['戊', '辛', '丁'],
+            '亥': ['壬', '甲']
+        };
+
+        // 使用lunar.js计算八字
+        function calculateBaziWithLunar(year, month, day, hour, minute, timezone = 8) {
+            try {
+                // 创建日期对象并应用时区偏移
+                const solarDate = new Date(year, month - 1, day, hour, minute);
+                const timezoneOffset = parseInt(timezone);
+                const adjustedDate = new Date(solarDate.getTime() - (timezoneOffset - 8) * 60 * 60 * 1000);
+
+                // 使用lunar.js计算
+                const solar = Solar.fromDate(adjustedDate);
+                const lunar = solar.getLunar();
+                
+                // 获取八字
+                const baZi = lunar.getBaZi();
+                const yearGanZhi = baZi[0];
+                const monthGanZhi = baZi[1];
+                const dayGanZhi = baZi[2];
+                const hourGanZhi = baZi[3];
+
+                return {
+                    year: yearGanZhi,
+                    month: monthGanZhi,
+                    day: dayGanZhi,
+                    hour: hourGanZhi,
+                    dayMaster: dayGanZhi.charAt(0),
+                    lunarInfo: {
+                        year: lunar.getYearInChinese() + '年',
+                        month: lunar.getMonthInChinese() + '月',
+                        day: lunar.getDayInChinese(),
+                        zodiac: lunar.getYearShengXiao()
+                    }
+                };
+            } catch (error) {
+                console.error('lunar.js计算错误:', error);
+                return null;
+            }
+        }
+
+        // 我的Dart算法的JavaScript版本（用于对比）
+        function calculateBaziManual(year, month, day, hour, minute) {
+            try {
+                // 计算年柱
+                const yearGanZhi = calculateYearPillar(year, month, day);
+                
+                // 计算月柱
+                const monthGanZhi = calculateMonthPillar(year, month, day, yearGanZhi[0]);
+                
+                // 计算日柱
+                const dayGanZhi = calculateDayPillar(year, month, day);
+                
+                // 计算时柱
+                const hourGanZhi = calculateHourPillar(hour, dayGanZhi[0]);
+                
+                return {
+                    year: yearGanZhi,
+                    month: monthGanZhi,
+                    day: dayGanZhi,
+                    hour: hourGanZhi,
+                    dayMaster: dayGanZhi[0]
+                };
+            } catch (error) {
+                console.error('手动计算错误:', error);
+                return null;
+            }
+        }
+
+        // 计算年柱
+        function calculateYearPillar(year, month, day) {
+            // 以立春为分界，立春前算上一年
+            let actualYear = year;
+            if (month == 1 || (month == 2 && day < 4)) {
+                actualYear -= 1;
+            }
+            
+            const tianGan = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'];
+            const diZhi = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
+            
+            const ganIndex = (actualYear - 4) % 10;
+            const zhiIndex = (actualYear - 4) % 12;
+            
+            return tianGan[ganIndex] + diZhi[zhiIndex];
+        }
+
+        // 计算月柱
+        function calculateMonthPillar(year, month, day, yearGan) {
+            // 获取月支
+            const monthZhi = getMonthZhi(month, day);
+            
+            // 五虎遁推月干
+            const monthGan = getMonthGan(yearGan, monthZhi);
+            
+            return monthGan + monthZhi;
+        }
+
+        // 计算日柱
+        function calculateDayPillar(year, month, day) {
+            const sixtyJiazi = [
+                '甲子', '乙丑', '丙寅', '丁卯', '戊辰', '己巳', '庚午', '辛未', '壬申', '癸酉',
+                '甲戌', '乙亥', '丙子', '丁丑', '戊寅', '己卯', '庚辰', '辛巳', '壬午', '癸未',
+                '甲申', '乙酉', '丙戌', '丁亥', '戊子', '己丑', '庚寅', '辛卯', '壬辰', '癸巳',
+                '甲午', '乙未', '丙申', '丁酉', '戊戌', '己亥', '庚子', '辛丑', '壬寅', '癸卯',
+                '甲辰', '乙巳', '丙午', '丁未', '戊申', '己酉', '庚戌', '辛亥', '壬子', '癸丑',
+                '甲寅', '乙卯', '丙辰', '丁巳', '戊午', '己未', '庚申', '辛酉', '壬戌', '癸亥'
+            ];
+            
+            // 使用已知准确的基准日期：1990年5月15日庚辰日
+            const baseDate = new Date(1990, 4, 15); // 注意：月份从0开始
+            const baseDayIndex = 16; // 庚辰在六十甲子中的索引
+            
+            // 计算天数差
+            const targetDate = new Date(year, month - 1, day);
+            const daysDiff = Math.floor((targetDate - baseDate) / (1000 * 60 * 60 * 24));
+            
+            // 计算在六十甲子中的位置
+            let jiazaIndex = (baseDayIndex + daysDiff) % 60;
+            if (jiazaIndex < 0) jiazaIndex += 60;
+            
+            return sixtyJiazi[jiazaIndex];
+        }
+
+        // 计算时柱
+        function calculateHourPillar(hour, dayGan) {
+            // 获取时支
+            const hourZhi = getHourZhi(hour);
+            
+            // 五鼠遁推时干
+            const hourGan = getHourGan(dayGan, hourZhi);
+            
+            return hourGan + hourZhi;
+        }
+
+        // 获取月支
+        function getMonthZhi(month, day) {
+            if (month == 1) {
+                return day < 20 ? '丑' : '寅';
+            } else if (month == 2) {
+                return day < 19 ? '寅' : '卯';
+            } else if (month == 3) {
+                return day < 21 ? '卯' : '辰';
+            } else if (month == 4) {
+                return day < 20 ? '辰' : '巳';
+            } else if (month == 5) {
+                return day < 21 ? '巳' : '午';
+            } else if (month == 6) {
+                return day < 22 ? '午' : '未';
+            } else if (month == 7) {
+                return day < 23 ? '未' : '申';
+            } else if (month == 8) {
+                return day < 23 ? '申' : '酉';
+            } else if (month == 9) {
+                return day < 23 ? '酉' : '戌';
+            } else if (month == 10) {
+                return day < 24 ? '戌' : '亥';
+            } else if (month == 11) {
+                return day < 22 ? '亥' : '子';
+            } else {
+                return day < 22 ? '子' : '丑';
+            }
+        }
+
+        // 获取时支
+        function getHourZhi(hour) {
+            if (hour == 23 || hour == 0) return '子';
+            if (hour == 1 || hour == 2) return '丑';
+            if (hour == 3 || hour == 4) return '寅';
+            if (hour == 5 || hour == 6) return '卯';
+            if (hour == 7 || hour == 8) return '辰';
+            if (hour == 9 || hour == 10) return '巳';
+            if (hour == 11 || hour == 12) return '午';
+            if (hour == 13 || hour == 14) return '未';
+            if (hour == 15 || hour == 16) return '申';
+            if (hour == 17 || hour == 18) return '酉';
+            if (hour == 19 || hour == 20) return '戌';
+            if (hour == 21 || hour == 22) return '亥';
+            return '子';
+        }
+
+        // 五虎遁推月干
+        function getMonthGan(yearGan, monthZhi) {
+            const wuHuDun = {
+                '甲': ['丙', '丁', '戊', '己', '庚', '辛', '壬', '癸', '甲', '乙', '丙', '丁'],
+                '乙': ['戊', '己', '庚', '辛', '壬', '癸', '甲', '乙', '丙', '丁', '戊', '己'],
+                '丙': ['庚', '辛', '壬', '癸', '甲', '乙', '丙', '丁', '戊', '己', '庚', '辛'],
+                '丁': ['壬', '癸', '甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'],
+                '戊': ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸', '甲', '乙'],
+                '己': ['丙', '丁', '戊', '己', '庚', '辛', '壬', '癸', '甲', '乙', '丙', '丁'],
+                '庚': ['戊', '己', '庚', '辛', '壬', '癸', '甲', '乙', '丙', '丁', '戊', '己'],
+                '辛': ['庚', '辛', '壬', '癸', '甲', '乙', '丙', '丁', '戊', '己', '庚', '辛'],
+                '壬': ['壬', '癸', '甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'],
+                '癸': ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸', '甲', '乙'],
+            };
+            
+            const diZhi = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
+            const zhiIndex = diZhi.indexOf(monthZhi);
+            return wuHuDun[yearGan] ? wuHuDun[yearGan][zhiIndex] : '甲';
+        }
+
+        // 五鼠遁推时干
+        function getHourGan(dayGan, hourZhi) {
+            const wuShuDun = {
+                '甲': ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸', '甲', '乙'],
+                '乙': ['丙', '丁', '戊', '己', '庚', '辛', '壬', '癸', '甲', '乙', '丙', '丁'],
+                '丙': ['戊', '己', '庚', '辛', '壬', '癸', '甲', '乙', '丙', '丁', '戊', '己'],
+                '丁': ['庚', '辛', '壬', '癸', '甲', '乙', '丙', '丁', '戊', '己', '庚', '辛'],
+                '戊': ['壬', '癸', '甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'],
+                '己': ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸', '甲', '乙'],
+                '庚': ['丙', '丁', '戊', '己', '庚', '辛', '壬', '癸', '甲', '乙', '丙', '丁'],
+                '辛': ['戊', '己', '庚', '辛', '壬', '癸', '甲', '乙', '丙', '丁', '戊', '己'],
+                '壬': ['庚', '辛', '壬', '癸', '甲', '乙', '丙', '丁', '戊', '己', '庚', '辛'],
+                '癸': ['壬', '癸', '甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'],
+            };
+            
+            const diZhi = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
+            const zhiIndex = diZhi.indexOf(hourZhi);
+            return wuShuDun[dayGan] ? wuShuDun[dayGan][zhiIndex] : '甲';
+        }
+
+        // 测试用例
+        const testCases = [
+            { year: 1990, month: 5, day: 15, hour: 10, minute: 0, desc: "1990年5月15日10时" },
+            { year: 2001, month: 8, day: 8, hour: 12, minute: 0, desc: "2001年8月8日12时" },
+            { year: 1985, month: 3, day: 20, hour: 14, minute: 30, desc: "1985年3月20日14时30分" },
+            { year: 2000, month: 1, day: 1, hour: 0, minute: 0, desc: "2000年1月1日0时" },
+            { year: 1995, month: 12, day: 25, hour: 23, minute: 59, desc: "1995年12月25日23时59分" }
+        ];
+
+        // 运行测试
+        function runTests() {
+            const resultsDiv = document.getElementById('test-results');
+            
+            testCases.forEach((testCase, index) => {
+                const lunarResult = calculateBaziWithLunar(testCase.year, testCase.month, testCase.day, testCase.hour, testCase.minute);
+                const manualResult = calculateBaziManual(testCase.year, testCase.month, testCase.day, testCase.hour, testCase.minute);
+                
+                const testDiv = document.createElement('div');
+                testDiv.className = 'test-case';
+                
+                let html = `<h3>测试案例 ${index + 1}: ${testCase.desc}</h3>`;
+                
+                if (lunarResult && manualResult) {
+                    const isMatch = 
+                        lunarResult.year === manualResult.year &&
+                        lunarResult.month === manualResult.month &&
+                        lunarResult.day === manualResult.day &&
+                        lunarResult.hour === manualResult.hour;
+                    
+                    html += `<div class="${isMatch ? 'success' : 'error'}">
+                        <strong>${isMatch ? '✓ 匹配' : '✗ 不匹配'}</strong>
+                    </div>`;
+                    
+                    html += `<table>
+                        <tr><th>算法</th><th>年柱</th><th>月柱</th><th>日柱</th><th>时柱</th><th>日主</th></tr>
+                        <tr>
+                            <td>lunar.js</td>
+                            <td>${lunarResult.year}</td>
+                            <td>${lunarResult.month}</td>
+                            <td>${lunarResult.day}</td>
+                            <td>${lunarResult.hour}</td>
+                            <td>${lunarResult.dayMaster}</td>
+                        </tr>
+                        <tr>
+                            <td>手动计算</td>
+                            <td>${manualResult.year}</td>
+                            <td>${manualResult.month}</td>
+                            <td>${manualResult.day}</td>
+                            <td>${manualResult.hour}</td>
+                            <td>${manualResult.dayMaster}</td>
+                        </tr>
+                    </table>`;
+                    
+                    if (lunarResult.lunarInfo) {
+                        html += `<div class="result">
+                            <strong>农历信息:</strong> ${lunarResult.lunarInfo.year}${lunarResult.lunarInfo.month}${lunarResult.lunarInfo.day} 
+                            生肖: ${lunarResult.lunarInfo.zodiac}
+                        </div>`;
+                    }
+                } else {
+                    html += '<div class="error">计算失败</div>';
+                }
+                
+                testDiv.innerHTML = html;
+                resultsDiv.appendChild(testDiv);
+            });
+        }
+
+        // 页面加载完成后运行测试
+        window.addEventListener('load', runTests);
+    </script>
+</body>
+</html>

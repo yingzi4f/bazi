@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>八字命盘计算器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .title {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .title h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .form-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            color: #333;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .form-row .form-group {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .gender-group {
+            display: flex;
+            gap: 20px;
+        }
+
+        .gender-option {
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            padding: 10px 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            transition: all 0.3s;
+        }
+
+        .gender-option:hover {
+            background: #f0f0f0;
+        }
+
+        .gender-option input[type="radio"] {
+            width: auto;
+            margin-right: 8px;
+        }
+
+        .gender-option input[type="radio"]:checked + .gender-text {
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        .btn {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.2s;
+            margin-right: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+        }
+
+        .result-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+            display: none;
+        }
+
+        .result-title {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+        }
+
+        .basic-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .info-label {
+            font-weight: bold;
+            color: #666;
+        }
+
+        .info-value {
+            color: #333;
+        }
+
+        .bazi-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .bazi-table th,
+        .bazi-table td {
+            padding: 15px;
+            text-align: center;
+            border: 1px solid #ddd;
+            font-size: 16px;
+        }
+
+        .bazi-table th {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            font-weight: bold;
+        }
+
+        .pillar-label {
+            background: #f8f9fa;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .wuxing-wood { color: #228B22; }
+        .wuxing-fire { color: #DC143C; }
+        .wuxing-earth { color: #DEB887; }
+        .wuxing-metal { color: #C0C0C0; }
+        .wuxing-water { color: #4169E1; }
+
+        .ten-god {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .bazi-table td {
+            vertical-align: middle;
+            line-height: 1.4;
+        }
+
+        .bazi-table td span {
+            display: inline-block;
+        }
+
+        @media (max-width: 768px) {
+            .form-row {
+                flex-direction: column;
+            }
+            
+            .gender-group {
+                flex-direction: column;
+            }
+            
+            .basic-info {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="title">
+            <h1>八字命盘计算器</h1>
+            <p>输入您的出生信息，生成八字命盘四柱</p>
+        </div>
+
+        <div class="form-container">
+            <form id="bazi-form">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="birth-date">出生日期</label>
+                        <input type="date" id="birth-date" name="birth-date" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="birth-time">出生时间</label>
+                        <input type="time" id="birth-time" name="birth-time" required>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="timezone">出生地区</label>
+                        <select id="timezone" name="timezone" required>
+                            <option value="8">中国标准时间 (UTC+8)</option>
+                            <option value="9">日本标准时间 (UTC+9)</option>
+                            <option value="-8">太平洋时间 (UTC-8)</option>
+                            <option value="-5">东部时间 (UTC-5)</option>
+                            <option value="0">格林尼治时间 (UTC+0)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>性别</label>
+                        <div class="gender-group">
+                            <label class="gender-option">
+                                <input type="radio" name="gender" value="male" checked>
+                                <span class="gender-text">男</span>
+                            </label>
+                            <label class="gender-option">
+                                <input type="radio" name="gender" value="female">
+                                <span class="gender-text">女</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                
+                <div style="text-align: center; margin-top: 30px;">
+                    <button type="submit" class="btn">计算八字</button>
+                    <button type="reset" class="btn btn-secondary">重置</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="result-container" id="result-section">
+            <div class="result-title">
+                <h2>八字命盘结果</h2>
+            </div>
+            
+            <div class="basic-info" id="basic-info">
+                <div class="info-item">
+                    <span class="info-label">出生日期：</span>
+                    <span class="info-value" id="result-date">-</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">出生时辰：</span>
+                    <span class="info-value" id="result-time">-</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">农历日期：</span>
+                    <span class="info-value" id="result-lunar">-</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">生肖：</span>
+                    <span class="info-value" id="result-zodiac">-</span>
+                </div>
+            </div>
+                
+            <table class="bazi-table">
+                <thead>
+                    <tr>
+                        <th>四柱</th>
+                        <th>年柱</th>
+                        <th>月柱</th>
+                        <th>日柱</th>
+                        <th>时柱</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td class="pillar-label">天干</td>
+                        <td id="year-stem">-</td>
+                        <td id="month-stem">-</td>
+                        <td id="day-stem">-</td>
+                        <td id="hour-stem">-</td>
+                    </tr>
+                    <tr>
+                        <td class="pillar-label">地支</td>
+                        <td id="year-branch">-</td>
+                        <td id="month-branch">-</td>
+                        <td id="day-branch">-</td>
+                        <td id="hour-branch">-</td>
+                    </tr>
+                    <tr>
+                        <td class="pillar-label">藏干</td>
+                        <td id="year-hidden">-</td>
+                        <td id="month-hidden">-</td>
+                        <td id="day-hidden">-</td>
+                        <td id="hour-hidden">-</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script src="./lunar.js"></script>
+    <script>
+        // 地支藏干对照表
+        const hiddenStems = {
+            '子': ['癸'],
+            '丑': ['己', '癸', '辛'],
+            '寅': ['甲', '丙', '戊'],
+            '卯': ['乙'],
+            '辰': ['戊', '乙', '癸'],
+            '巳': ['丙', '庚', '戊'],
+            '午': ['丁', '己'],
+            '未': ['己', '丁', '乙'],
+            '申': ['庚', '壬', '戊'],
+            '酉': ['辛'],
+            '戌': ['戊', '辛', '丁'],
+            '亥': ['壬', '甲']
+        };
+
+        // 获取时辰
+        function getTimeInfo(hour) {
+            if (hour === 23 || hour === 0) return '子时';
+            if (hour === 1 || hour === 2) return '丑时';
+            if (hour === 3 || hour === 4) return '寅时';
+            if (hour === 5 || hour === 6) return '卯时';
+            if (hour === 7 || hour === 8) return '辰时';
+            if (hour === 9 || hour === 10) return '巳时';
+            if (hour === 11 || hour === 12) return '午时';
+            if (hour === 13 || hour === 14) return '未时';
+            if (hour === 15 || hour === 16) return '申时';
+            if (hour === 17 || hour === 18) return '酉时';
+            if (hour === 19 || hour === 20) return '戌时';
+            if (hour === 21 || hour === 22) return '亥时';
+            return '未知';
+        }
+
+
+
+        // 十神计算函数
+        function getTenGod(targetStem, dayStem) {
+            const stems = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'];
+            const dayIndex = stems.indexOf(dayStem);
+            const targetIndex = stems.indexOf(targetStem);
+            
+            if (dayIndex === -1 || targetIndex === -1) return '';
+            
+            const dayYinYang = dayIndex % 2; // 0为阳，1为阴
+            const targetYinYang = targetIndex % 2;
+            
+            const diff = (targetIndex - dayIndex + 10) % 10;
+            
+            const tenGods = [
+                '比肩', '劫财', '食神', '伤官', '偏财', '正财', '七杀', '正官', '偏印', '正印'
+            ];
+            
+            if (diff === 0) return '比肩';
+            if (diff === 1) return dayYinYang === targetYinYang ? '比肩' : '劫财';
+            if (diff === 2) return dayYinYang === 0 ? '食神' : '伤官';
+            if (diff === 3) return dayYinYang === 1 ? '食神' : '伤官';
+            if (diff === 4) return dayYinYang === 0 ? '偏财' : '正财';
+            if (diff === 5) return dayYinYang === 1 ? '偏财' : '正财';
+            if (diff === 6) return dayYinYang === 0 ? '七杀' : '正官';
+            if (diff === 7) return dayYinYang === 1 ? '七杀' : '正官';
+            if (diff === 8) return dayYinYang === 0 ? '偏印' : '正印';
+            if (diff === 9) return dayYinYang === 1 ? '偏印' : '正印';
+            
+            return '';
+        }
+
+        // 获取五行样式类
+        function getWuxingClass(gan) {
+            const wuxingMap = {
+                '甲': 'wuxing-wood', '乙': 'wuxing-wood',
+                '丙': 'wuxing-fire', '丁': 'wuxing-fire',
+                '戊': 'wuxing-earth', '己': 'wuxing-earth',
+                '庚': 'wuxing-metal', '辛': 'wuxing-metal',
+                '壬': 'wuxing-water', '癸': 'wuxing-water'
+            };
+            return wuxingMap[gan] || '';
+        }
+
+        // 获取地支五行样式类
+        function getBranchWuxingClass(branch) {
+            const branchWuxingMap = {
+                '子': 'wuxing-water', '亥': 'wuxing-water',
+                '寅': 'wuxing-wood', '卯': 'wuxing-wood',
+                '巳': 'wuxing-fire', '午': 'wuxing-fire',
+                '申': 'wuxing-metal', '酉': 'wuxing-metal',
+                '辰': 'wuxing-earth', '戌': 'wuxing-earth', '丑': 'wuxing-earth', '未': 'wuxing-earth'
+            };
+            return branchWuxingMap[branch] || '';
+        }
+
+        // 主计算函数
+        function calculateBazi() {
+            try {
+                // 获取输入数据
+                const birthDate = document.getElementById('birth-date').value;
+                const birthTime = document.getElementById('birth-time').value;
+                const timezone = document.getElementById('timezone').value;
+                const gender = document.querySelector('input[name="gender"]:checked').value;
+
+                // 验证输入
+                if (!birthDate || !birthTime) {
+                    throw new Error("请填写完整的出生日期和时间");
+                }
+
+                // 解析日期
+                const dateParts = birthDate.split('-');
+                const year = parseInt(dateParts[0]);
+                const month = parseInt(dateParts[1]);
+                const day = parseInt(dateParts[2]);
+                
+                // 解析时间
+                const timeParts = birthTime.split(':');
+                const hour = parseInt(timeParts[0]);
+                const minute = parseInt(timeParts[1]) || 0;
+
+                // 创建日期对象并应用时区偏移
+                const solarDate = new Date(year, month - 1, day, hour, minute);
+                const timezoneOffset = parseInt(timezone);
+                const adjustedDate = new Date(solarDate.getTime() - (timezoneOffset - 8) * 60 * 60 * 1000);
+
+                // 使用lunar.js计算
+                const solar = Solar.fromDate(adjustedDate);
+                const lunar = solar.getLunar();
+                
+                // 获取八字
+                const baZi = lunar.getBaZi();
+                const yearGanZhi = baZi[0];
+                const monthGanZhi = baZi[1];
+                const dayGanZhi = baZi[2];
+                const hourGanZhi = baZi[3];
+
+                const dayGan = dayGanZhi.charAt(0);
+
+                // 更新基本信息
+                document.getElementById('result-date').textContent = `${year}年${month}月${day}日`;
+                document.getElementById('result-time').textContent = `${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')} (${getTimeInfo(hour)})`;
+                document.getElementById('result-lunar').textContent = 
+                    `${lunar.getYearInChinese()}年${lunar.getMonthInChinese()}月${lunar.getDayInChinese()}`;
+                document.getElementById('result-zodiac').textContent = lunar.getYearShengXiao();
+
+                // 更新四柱天干
+                const yearStem = yearGanZhi.charAt(0);
+                const monthStem = monthGanZhi.charAt(0);
+                const dayStem = dayGanZhi.charAt(0);
+                const hourStem = hourGanZhi.charAt(0);
+
+                // 更新四柱地支
+                const yearBranch = yearGanZhi.charAt(1);
+                const monthBranch = monthGanZhi.charAt(1);
+                const dayBranch = dayGanZhi.charAt(1);
+                const hourBranch = hourGanZhi.charAt(1);
+
+                document.getElementById('year-stem').innerHTML = 
+                    `<span class="${getWuxingClass(yearStem)}">${yearStem}<br><span class="ten-god">(${getTenGod(yearStem, dayGan)})</span></span>`;
+                document.getElementById('month-stem').innerHTML = 
+                    `<span class="${getWuxingClass(monthStem)}">${monthStem}<br><span class="ten-god">(${getTenGod(monthStem, dayGan)})</span></span>`;
+                document.getElementById('day-stem').innerHTML = 
+                    `<span class="${getWuxingClass(dayStem)}">${dayStem}<br><span class="ten-god">(日元)</span></span>`;
+                document.getElementById('hour-stem').innerHTML = 
+                    `<span class="${getWuxingClass(hourStem)}">${hourStem}<br><span class="ten-god">(${getTenGod(hourStem, dayGan)})</span></span>`;
+
+                document.getElementById('year-branch').innerHTML = 
+                    `<span class="${getBranchWuxingClass(yearBranch)}">${yearBranch}</span>`;
+                document.getElementById('month-branch').innerHTML = 
+                    `<span class="${getBranchWuxingClass(monthBranch)}">${monthBranch}</span>`;
+                document.getElementById('day-branch').innerHTML = 
+                    `<span class="${getBranchWuxingClass(dayBranch)}">${dayBranch}</span>`;
+                document.getElementById('hour-branch').innerHTML = 
+                    `<span class="${getBranchWuxingClass(hourBranch)}">${hourBranch}</span>`;
+
+                // 更新藏干
+                function formatHiddenStems(branch, dayGan) {
+                    const stems = hiddenStems[branch] || [];
+                    return stems.map(stem => {
+                        const tenGod = getTenGod(stem, dayGan);
+                        return `<span class="${getWuxingClass(stem)}">${stem}<br><span class="ten-god">(${tenGod})</span></span>`;
+                    }).join('<br>');
+                }
+
+                document.getElementById('year-hidden').innerHTML = formatHiddenStems(yearBranch, dayGan);
+                document.getElementById('month-hidden').innerHTML = formatHiddenStems(monthBranch, dayGan);
+                document.getElementById('day-hidden').innerHTML = formatHiddenStems(dayBranch, dayGan);
+                document.getElementById('hour-hidden').innerHTML = formatHiddenStems(hourBranch, dayGan);
+
+                // 显示结果
+                document.getElementById('result-section').style.display = 'block';
+                document.getElementById('result-section').scrollIntoView({ behavior: 'smooth' });
+
+            } catch (error) {
+                console.error("八字计算错误:", error);
+                alert(error.message || "计算八字时出错，请检查输入是否正确");
+            }
+        }
+
+        // 事件监听
+        document.getElementById('bazi-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            calculateBazi();
+        });
+
+        document.getElementById('bazi-form').addEventListener('reset', function(e) {
+            document.getElementById('result-section').style.display = 'none';
+        });
+    </script>
+</body>
+</html>
