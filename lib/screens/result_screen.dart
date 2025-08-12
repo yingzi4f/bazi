@@ -173,6 +173,178 @@ class _ResultScreenState extends State<ResultScreen> {
     });
   }
 
+  /// 重新获取AI分析
+  Future<void> _refreshAIAnalysis() async {
+    if (_baziInfo == null || _isAnalyzing) return;
+
+    // 显示确认对话框
+    final shouldRefresh = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppStyles.radiusM),
+        ),
+        title: Row(
+          children: [
+            Icon(Icons.refresh, color: AppColors.primary),
+            const SizedBox(width: AppStyles.spacingS),
+            const Text('更新AI分析'),
+          ],
+        ),
+        content: const Text(
+          '确定要重新获取AI分析结果吗？\n\n这将重新调用DeepSeek API获取最新的八字简评和大运分析。',
+          style: AppStyles.bodyMedium,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('取消'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: AppStyles.primaryButtonStyle,
+            child: const Text('确定更新'),
+          ),
+        ],
+      ),
+    );
+
+    if (shouldRefresh != true || !mounted) return;
+
+    setState(() {
+      _isAnalyzing = true;
+    });
+
+    try {
+      // 解析日期和时间
+      final birthDate = DateTime.parse(_baziInfo!.birthDate);
+      final birthTime = _baziInfo!.birthTime;
+      final isMale = _baziInfo!.gender == 'male';
+
+      print('开始重新调用八字API...');
+      
+      // 重新调用API获取八字数据
+      final apiResponse = await BaziApiService.calculateBazi(
+        birthDate: birthDate,
+        birthTime: birthTime,
+        isMale: isMale,
+      );
+
+      // 清除现有的AI分析结果
+      _briefAnalysis = '';
+      _dayunAnalyses.clear();
+      _aiAnalysisResults.clear();
+
+      // 重新获取API服务实例和分析
+      final settings = await StorageService.getAppSettings();
+      final apiKey = settings['apiKey'] as String?;
+      final offlineMode = settings['offlineMode'] as bool? ?? false;
+
+      print('=== AI分析更新调试信息 ===');
+      print('API密钥状态: ${apiKey != null ? '已设置' : '未设置'}');
+      print('离线模式: $offlineMode');
+
+      final apiService = await ApiServiceManager.getApiInstance();
+      _isUsingRealApi = await ApiServiceManager.isUsingRealApi();
+
+      print('使用的API服务: ${_isUsingRealApi ? 'DeepSeek真实API' : '模拟API'}');
+
+      // 获取八字简评
+      _briefAnalysis = await apiService.getBaziAnalysis(apiResponse);
+      if (_briefAnalysis.isNotEmpty) {
+        _aiAnalysisResults['basic_analysis'] = _briefAnalysis;
+      }
+
+      // 获取大运分析
+      final dayunAnalysis = await apiService.getDayunAnalysis(apiResponse);
+      _dayunAnalyses = [dayunAnalysis];
+      if (dayunAnalysis.isNotEmpty) {
+        _aiAnalysisResults['dayun_analysis'] = dayunAnalysis;
+      }
+
+      setState(() {
+        _isAnalyzing = false;
+      });
+
+      // 显示更新成功提示
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                Icon(
+                  Icons.check_circle,
+                  color: Colors.white,
+                  size: 20,
+                ),
+                const SizedBox(width: AppStyles.spacingS),
+                Text(
+                  _isUsingRealApi ? 'AI分析更新成功！' : '模拟数据更新成功！',
+                ),
+              ],
+            ),
+            backgroundColor: Colors.green,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppStyles.radiusS),
+            ),
+          ),
+        );
+      }
+
+    } catch (e) {
+      print('更新AI分析错误: $e');
+
+      setState(() {
+        _isAnalyzing = false;
+      });
+
+      // 提供详细的错误信息
+      String errorMessage = 'AI分析更新失败';
+      final errorStr = e.toString();
+
+      if (errorStr.contains('TimeoutException') || errorStr.contains('timeout')) {
+        errorMessage = 'AI分析更新超时，请检查网络后重试';
+      } else if (errorStr.contains('SocketException') || errorStr.contains('Connection refused')) {
+        errorMessage = 'AI分析更新网络连接失败，请检查网络设置';
+      } else if (errorStr.contains('401') || errorStr.contains('Invalid API key')) {
+        errorMessage = 'API密钥无效，请在设置中检查API密钥';
+      } else if (errorStr.contains('403')) {
+        errorMessage = 'API密钥权限不足或已过期';
+      } else if (errorStr.contains('429')) {
+        errorMessage = 'API调用频率超限，请稍后重试';
+      } else {
+        errorMessage = 'AI分析更新失败：${errorStr.length > 50 ? errorStr.substring(0, 50) + '...' : errorStr}';
+      }
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                Icon(
+                  Icons.error,
+                  color: Colors.white,
+                  size: 20,
+                ),
+                const SizedBox(width: AppStyles.spacingS),
+                Expanded(
+                  child: Text(errorMessage),
+                ),
+              ],
+            ),
+            backgroundColor: Colors.red,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppStyles.radiusS),
+            ),
+            duration: const Duration(seconds: 5),
+          ),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -947,9 +1119,12 @@ class _ResultScreenState extends State<ResultScreen> {
   }
 
   String _calculateYearGanZhi(int year) {
-    const tianGan = ['庚', '辛', '壬', '癸', '甲', '乙', '丙', '丁', '戊', '己'];
-    const diZhi = ['申', '酉', '戌', '亥', '子', '丑', '寅', '卯', '辰', '巳', '午', '未'];
+    // 正确的天干地支顺序
+    const tianGan = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'];
+    const diZhi = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
     
+    // 使用正确的计算公式：(年份 - 3) % 10 和 (年份 - 3) % 12
+    // 这是因为公元4年是甲子年，所以公元3年对应甲子的前一年癸亥
     final ganIndex = (year - 4) % 10;
     final zhiIndex = (year - 4) % 12;
     

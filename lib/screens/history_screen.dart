@@ -16,10 +16,10 @@ class HistoryScreen extends StatefulWidget {
 
 class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateMixin {
   late TabController _tabController;
-  List<Map<String, dynamic>> _baziHistory = [];
+  List<SavedBaziCase> _savedCases = [];
   List<AnalysisHistory> _analysisHistory = [];
-  Set<int> _expandedBaziItems = <int>{};
-  Set<int> _expandedAnalysisItems = <int>{};
+  final Set<int> _expandedBaziItems = <int>{};
+  final Set<int> _expandedAnalysisItems = <int>{};
 
   @override
   void initState() {
@@ -35,11 +35,11 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
   }
 
   Future<void> _loadHistory() async {
-    final baziHistory = await StorageService.getBaziHistory();
+    final savedCases = await StorageService.getSavedBaziCases();
     final analysisHistory = await StorageService.getAnalysisHistory();
     
     setState(() {
-      _baziHistory = baziHistory;
+      _savedCases = savedCases;
       _analysisHistory = analysisHistory;
     });
   }
@@ -55,12 +55,26 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
 
   String _getAnalysisTypeName(String type) {
     const typeMap = {
-      'labels': '人生标签分析',
-      'forecast': '流年预测',
-      'character': '人物比喻',
+      'life_situation': '人生境况分析',
+      'forecast': '未来五年预测',
+      'literary_character': '文学人物比喻',
       'custom': '自定义功能',
+      'labels': '人生标签分析',
+      'character': '人物比喻',
     };
-    return typeMap[type] ?? '未知类型';
+    return typeMap[type] ?? type;
+  }
+
+  String _getAnalysisDisplayName(String key) {
+    const displayMap = {
+      'basic_analysis': '基础性格分析',
+      'dayun_analysis': '大运分析',
+      'life_situation': '人生境况分析',
+      'forecast': '未来五年预测',
+      'literary_character': '文学人物比喻',
+      'custom_analysis': '自定义分析',
+    };
+    return displayMap[key] ?? key;
   }
 
   void _toggleBaziItem(int index) {
@@ -83,9 +97,8 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
     });
   }
 
-  Future<void> _loadBaziCase(Map<String, dynamic> item) async {
-    final baziInfo = BaziInfo.fromJson(item['baziInfo']);
-    await StorageService.saveCurrentBazi(baziInfo);
+  Future<void> _loadBaziCase(SavedBaziCase savedCase) async {
+    await StorageService.saveCurrentBazi(savedCase.baziInfo);
 
     if (mounted) {
       Navigator.push(
@@ -117,7 +130,8 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
     );
 
     if (result == true) {
-      await StorageService.deleteBaziHistory(index);
+      final caseToDelete = _savedCases[index];
+      await StorageService.deleteBaziCase(caseToDelete.id);
       _expandedBaziItems.remove(index);
       await _loadHistory();
       
@@ -222,7 +236,7 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
   }
 
   Widget _buildBaziHistoryTab() {
-    if (_baziHistory.isEmpty) {
+    if (_savedCases.isEmpty) {
       return const Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -252,11 +266,11 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
 
     return ListView.builder(
       padding: const EdgeInsets.all(AppStyles.spacingM),
-      itemCount: _baziHistory.length,
+      itemCount: _savedCases.length,
       itemBuilder: (context, index) {
-        final item = _baziHistory[index];
+        final savedCase = _savedCases[index];
         final isExpanded = _expandedBaziItems.contains(index);
-        final baziInfo = BaziInfo.fromJson(item['baziInfo']);
+        final baziInfo = savedCase.baziInfo;
 
         return Container(
           margin: const EdgeInsets.only(bottom: AppStyles.spacingM),
@@ -265,11 +279,11 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
             children: [
               ListTile(
                 title: Text(
-                  baziInfo.name ?? '未命名案例',
+                  savedCase.displayTitle,
                   style: AppStyles.titleSmall,
                 ),
                 subtitle: Text(
-                  _formatTime(item['createTime']),
+                  savedCase.formattedCreateTime,
                   style: AppStyles.bodySmall,
                 ),
                 trailing: Icon(
@@ -285,28 +299,47 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      _buildInfoRow('姓名', baziInfo.name ?? '未设置'),
                       _buildInfoRow('出生日期', baziInfo.birthDate),
                       _buildInfoRow('出生时间', baziInfo.birthTime),
                       _buildInfoRow('性别', baziInfo.gender == 'male' ? '男' : '女'),
-                      if (item['baziAnalysis'] != null) ...[
+                      if (savedCase.aiAnalysisResults != null && savedCase.aiAnalysisResults!.isNotEmpty) ...[
                         const SizedBox(height: AppStyles.spacingM),
                         const Text(
-                          '八字简评：',
+                          'AI分析结果：',
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             color: AppColors.primary,
                           ),
                         ),
                         const SizedBox(height: AppStyles.spacingS),
-                        Text(
-                          item['baziAnalysis'],
-                          style: AppStyles.bodyMedium,
+                        ...savedCase.aiAnalysisResults!.entries.map((entry) => 
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: AppStyles.spacingS),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  _getAnalysisDisplayName(entry.key),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                                const SizedBox(height: AppStyles.spacingXS),
+                                Text(
+                                  entry.value,
+                                  style: AppStyles.bodySmall,
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                       ],
-                      if (item['note'] != null && item['note'].isNotEmpty) ...[
+                      if (savedCase.userNote != null && savedCase.userNote!.isNotEmpty) ...[
                         const SizedBox(height: AppStyles.spacingM),
                         const Text(
-                          '备注：',
+                          '用户笔记：',
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             color: AppColors.primary,
@@ -314,7 +347,7 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
                         ),
                         const SizedBox(height: AppStyles.spacingS),
                         Text(
-                          item['note'],
+                          savedCase.userNote!,
                           style: AppStyles.bodyMedium,
                         ),
                       ],
@@ -323,7 +356,7 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
                         children: [
                           Expanded(
                             child: ElevatedButton(
-                              onPressed: () => _loadBaziCase(item),
+                              onPressed: () => _loadBaziCase(savedCase),
                               style: AppStyles.primaryButtonStyle,
                               child: const Text('重新分析'),
                             ),

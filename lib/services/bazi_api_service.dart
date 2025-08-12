@@ -23,7 +23,7 @@ class BaziApiService {
                      '${birthDate.day.toString().padLeft(2, '0')}';
       
       final sexParam = isMale ? '1' : '0';
-      final url = '$_baseUrl?d=$dateStr $birthTime&s=$sexParam';
+      final url = '$_baseUrl?d=$dateStr%20$birthTime&s=$sexParam';
       
       print('调用八字API: $url');
       

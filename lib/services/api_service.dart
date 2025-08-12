@@ -180,10 +180,11 @@ class DeepSeekApiService {
     }
   }
 
-  /// 实际的API请求方法
+  /// 实际的API请求方法，带重试机制
   Future<String> _makeApiRequest(List<Map<String, String>> messages, {
     double temperature = 0.7,
     int maxTokens = 2000,
+    int maxRetries = 3,
   }) async {
 
     final requestData = {
@@ -194,41 +195,67 @@ class DeepSeekApiService {
       'stream': false,
     };
 
-    try {
-      // 验证API密钥格式
-      if (_apiKey == null || _apiKey!.isEmpty) {
-        throw Exception('API密钥为空');
-      }
+    // 验证API密钥格式
+    if (_apiKey == null || _apiKey!.isEmpty) {
+      throw Exception('API密钥为空');
+    }
 
-      final response = await http.post(
-        Uri.parse('$baseUrl/chat/completions'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $_apiKey',
-        },
-        body: jsonEncode(requestData),
-      ).timeout(const Duration(seconds: 30));
+    Exception? lastError;
+    
+    // 重试机制：依次尝试不同的超时时间
+    final timeouts = [45, 60, 90]; // 45秒, 60秒, 90秒
+    
+    for (int attempt = 0; attempt < maxRetries; attempt++) {
+      try {
+        print('API请求尝试 ${attempt + 1}/$maxRetries，超时设置: ${timeouts[attempt]}秒');
+        
+        final response = await http.post(
+          Uri.parse('$baseUrl/chat/completions'),
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer $_apiKey',
+            'User-Agent': 'BazismApp/1.0',
+          },
+          body: jsonEncode(requestData),
+        ).timeout(Duration(seconds: timeouts[attempt]));
 
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        if (data is Map<String, dynamic> &&
-            data['choices'] != null &&
-            data['choices'] is List &&
-            data['choices'].isNotEmpty) {
-          final choice = data['choices'][0];
-          if (choice is Map<String, dynamic> &&
-              choice['message'] is Map<String, dynamic> &&
-              choice['message']['content'] is String) {
-            final assistantMessage = choice['message']['content'] as String;
-            addMessage('assistant', assistantMessage);
-            return assistantMessage;
+        if (response.statusCode == 200) {
+          final data = jsonDecode(response.body);
+          if (data is Map<String, dynamic> &&
+              data['choices'] != null &&
+              data['choices'] is List &&
+              data['choices'].isNotEmpty) {
+            final choice = data['choices'][0];
+            if (choice is Map<String, dynamic> &&
+                choice['message'] is Map<String, dynamic> &&
+                choice['message']['content'] is String) {
+              final assistantMessage = choice['message']['content'] as String;
+              addMessage('assistant', assistantMessage);
+              print('API请求成功，尝试 ${attempt + 1}/$maxRetries');
+              return assistantMessage;
+            } else {
+              throw Exception('API响应格式错误：消息内容格式不正确');
+            }
           } else {
-            throw Exception('API响应格式错误：消息内容格式不正确');
+            throw Exception('API响应格式错误：缺少choices字段或为空');
           }
-        } else {
-          throw Exception('API响应格式错误：缺少choices字段或为空');
+        } else if (response.statusCode == 429) {
+          // 速率限制，等待重试
+          if (attempt < maxRetries - 1) {
+            print('遇到速率限制，等待 ${(attempt + 1) * 2} 秒后重试');
+            await Future.delayed(Duration(seconds: (attempt + 1) * 2));
+            continue;
+          }
+        } else if (response.statusCode >= 500) {
+          // 服务器错误，可以重试
+          if (attempt < maxRetries - 1) {
+            print('服务器错误 ${response.statusCode}，等待 ${attempt + 1} 秒后重试');
+            await Future.delayed(Duration(seconds: attempt + 1));
+            continue;
+          }
         }
-      } else {
+        
+        // 处理HTTP错误
         String errorDetail = '';
         try {
           final errorData = jsonDecode(response.body);
@@ -241,22 +268,55 @@ class DeepSeekApiService {
           errorDetail = response.body;
         }
         throw Exception('HTTP ${response.statusCode}: $errorDetail');
+        
+      } catch (error) {
+        lastError = error is Exception ? error : Exception(error.toString());
+        
+        print('API请求失败，尝试 ${attempt + 1}/$maxRetries: $error');
+        
+        // 如果是最后一次尝试，直接抛出错误
+        if (attempt == maxRetries - 1) {
+          break;
+        }
+        
+        // 判断是否需要重试
+        if (error.toString().contains('TimeoutException')) {
+          print('超时错误，将在 ${attempt + 2} 秒后重试');
+          await Future.delayed(Duration(seconds: attempt + 2));
+          continue;
+        } else if (error.toString().contains('SocketException')) {
+          print('网络连接错误，将在 ${(attempt + 1) * 3} 秒后重试');
+          await Future.delayed(Duration(seconds: (attempt + 1) * 3));
+          continue;
+        } else if (error.toString().contains('HandshakeException')) {
+          print('SSL握手失败，将在 ${attempt + 1} 秒后重试');
+          await Future.delayed(Duration(seconds: attempt + 1));
+          continue;
+        } else {
+          // 其他类型的错误不重试
+          break;
+        }
       }
-    } catch (error) {
-      print('DeepSeek API调用失败: $error');
+    }
 
-      // 提供更详细的错误信息
-      if (error.toString().contains('SocketException')) {
-        throw Exception('网络连接失败：无法连接到DeepSeek服务器，请检查网络连接');
-      } else if (error.toString().contains('TimeoutException')) {
-        throw Exception('请求超时：连接DeepSeek服务器超时，请稍后重试');
-      } else if (error.toString().contains('HandshakeException')) {
-        throw Exception('SSL连接失败：无法建立安全连接，请检查网络设置');
-      } else if (error.toString().contains('ClientException')) {
-        throw Exception('客户端错误：${error.toString()}');
-      } else {
-        rethrow;
-      }
+    // 所有重试都失败了，处理最终错误
+    final errorStr = lastError.toString();
+    print('DeepSeek API最终失败: $lastError');
+    
+    if (errorStr.contains('SocketException')) {
+      throw Exception('网络连接失败：经过多次重试仍无法连接到DeepSeek服务器，请检查网络连接或使用科学上网工具');
+    } else if (errorStr.contains('TimeoutException')) {
+      throw Exception('请求超时：经过多次重试连接DeepSeek服务器仍超时，建议稍后再试');
+    } else if (errorStr.contains('HandshakeException')) {
+      throw Exception('SSL连接失败：无法建立安全连接，请检查网络设置或使用科学上网工具');
+    } else if (errorStr.contains('ClientException')) {
+      throw Exception('客户端错误：${errorStr}');
+    } else if (errorStr.contains('429')) {
+      throw Exception('API调用频率超限，请稍后重试');
+    } else if (errorStr.contains('401') || errorStr.contains('403')) {
+      throw Exception('API密钥无效或权限不足，请检查API密钥设置');
+    } else {
+      throw lastError!;
     }
   }
 

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_styles.dart';
@@ -639,25 +640,41 @@ class __LifeSituationDialogState extends State<_LifeSituationDialog> {
             ),
             
             const SizedBox(height: AppStyles.spacingM),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: _isAnalyzing || _selectedTags.isEmpty ? null : _performAnalysis,
-                child: _isAnalyzing
-                    ? const Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          ),
-                          SizedBox(width: AppStyles.spacingS),
-                          Text('分析中...'),
-                        ],
-                      )
-                    : const Text('开始分析'),
-              ),
+            Row(
+              children: [
+                if (_analysisResult.isNotEmpty && !_isAnalyzing) ...[
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: _saveAnalysis,
+                      icon: const Icon(Icons.save, size: 16),
+                      label: const Text('保存结果'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.green,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppStyles.spacingS),
+                ],
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: _isAnalyzing || _selectedTags.isEmpty ? null : _performAnalysis,
+                    child: _isAnalyzing
+                        ? const Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              ),
+                              SizedBox(width: AppStyles.spacingS),
+                              Text('分析中...'),
+                            ],
+                          )
+                        : Text(_analysisResult.isNotEmpty ? '重新分析' : '开始分析'),
+                  ),
+                ),
+              ],
             ),
           ],
         ),
@@ -674,9 +691,10 @@ class __LifeSituationDialogState extends State<_LifeSituationDialog> {
     try {
       final apiService = await ApiServiceManager.getApiInstance();
       
+      // API服务已包含内置重试机制，不需要额外超时
       final result = await apiService.analyzeLifeSituation(
         age: widget.currentAge,
-        selectedTags: _selectedTags.toList(),
+        selectedLabels: _selectedTags.toList(),
         customCareer: _careerController.text.trim().isEmpty ? null : _careerController.text.trim(),
       );
       
@@ -684,13 +702,59 @@ class __LifeSituationDialogState extends State<_LifeSituationDialog> {
         _analysisResult = result;
       });
     } catch (e) {
+      String errorMessage = '分析失败';
+      if (e is TimeoutException) {
+        errorMessage = '分析请求超时，请检查网络连接后重试';
+      } else if (e.toString().contains('SocketException')) {
+        errorMessage = '网络连接失败，请检查网络设置';
+      } else {
+        errorMessage = '分析失败：${e.toString()}';
+      }
+      
       setState(() {
-        _analysisResult = '分析失败：$e';
+        _analysisResult = errorMessage;
       });
     } finally {
       setState(() {
         _isAnalyzing = false;
       });
+    }
+  }
+
+  Future<void> _saveAnalysis() async {
+    if (_analysisResult.isEmpty || _analysisResult.startsWith('分析失败')) return;
+
+    try {
+      final analysis = AnalysisHistory(
+        id: DateTime.now().millisecondsSinceEpoch,
+        type: 'life_situation',
+        result: _analysisResult,
+        selectedLabels: _selectedTags.toList(),
+        customCareer: _careerController.text.trim().isEmpty ? null : _careerController.text.trim(),
+        functionName: '人生境况分析',
+        createTime: DateTime.now().toIso8601String(),
+      );
+
+      await StorageService.saveAnalysisToHistory(analysis);
+      
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('分析结果已保存到历史记录'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('保存失败: $e'),
+            backgroundColor: Colors.red,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
     }
   }
 }
@@ -777,13 +841,36 @@ class __ForecastDialogState extends State<_ForecastDialog> {
                     ),
             ),
             
-            if (!_isGenerating && _forecastResult.isNotEmpty) ...[
+            if (!_isGenerating && _forecastResult.isNotEmpty && !_forecastResult.startsWith('预测生成失败')) ...[
+              const SizedBox(height: AppStyles.spacingM),
+              Row(
+                children: [
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: _saveForecast,
+                      icon: const Icon(Icons.save, size: 16),
+                      label: const Text('保存结果'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.green,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppStyles.spacingS),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: _generateForecast,
+                      child: const Text('重新生成'),
+                    ),
+                  ),
+                ],
+              ),
+            ] else if (!_isGenerating && _forecastResult.startsWith('预测生成失败')) ...[
               const SizedBox(height: AppStyles.spacingM),
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
                   onPressed: _generateForecast,
-                  child: const Text('重新生成'),
+                  child: const Text('重试'),
                 ),
               ),
             ],
@@ -802,19 +889,64 @@ class __ForecastDialogState extends State<_ForecastDialog> {
     try {
       final apiService = await ApiServiceManager.getApiInstance();
       
+      // API服务已包含内置重试机制，不需要额外超时
       final result = await apiService.generateForecast(widget.dayMaster);
       
       setState(() {
         _forecastResult = result;
       });
     } catch (e) {
+      String errorMessage = '预测生成失败';
+      if (e is TimeoutException) {
+        errorMessage = '预测请求超时，请检查网络连接后重试';
+      } else if (e.toString().contains('SocketException')) {
+        errorMessage = '网络连接失败，请检查网络设置';
+      } else {
+        errorMessage = '预测生成失败：${e.toString()}';
+      }
+      
       setState(() {
-        _forecastResult = '预测生成失败：$e';
+        _forecastResult = errorMessage;
       });
     } finally {
       setState(() {
         _isGenerating = false;
       });
+    }
+  }
+
+  Future<void> _saveForecast() async {
+    if (_forecastResult.isEmpty || _forecastResult.startsWith('预测生成失败')) return;
+
+    try {
+      final analysis = AnalysisHistory(
+        id: DateTime.now().millisecondsSinceEpoch,
+        type: 'forecast',
+        result: _forecastResult,
+        functionName: '未来五年预测',
+        createTime: DateTime.now().toIso8601String(),
+      );
+
+      await StorageService.saveAnalysisToHistory(analysis);
+      
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('预测结果已保存到历史记录'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('保存失败: $e'),
+            backgroundColor: Colors.red,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
     }
   }
 }
@@ -901,13 +1033,36 @@ class __CharacterAnalogyDialogState extends State<_CharacterAnalogyDialog> {
                     ),
             ),
             
-            if (!_isGenerating && _analogyResult.isNotEmpty) ...[
+            if (!_isGenerating && _analogyResult.isNotEmpty && !_analogyResult.startsWith('人物比喻生成失败')) ...[
+              const SizedBox(height: AppStyles.spacingM),
+              Row(
+                children: [
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: _saveAnalogy,
+                      icon: const Icon(Icons.save, size: 16),
+                      label: const Text('保存结果'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.green,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppStyles.spacingS),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: _generateAnalogy,
+                      child: const Text('重新生成'),
+                    ),
+                  ),
+                ],
+              ),
+            ] else if (!_isGenerating && _analogyResult.startsWith('人物比喻生成失败')) ...[
               const SizedBox(height: AppStyles.spacingM),
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
                   onPressed: _generateAnalogy,
-                  child: const Text('重新生成'),
+                  child: const Text('重试'),
                 ),
               ),
             ],
@@ -926,19 +1081,64 @@ class __CharacterAnalogyDialogState extends State<_CharacterAnalogyDialog> {
     try {
       final apiService = await ApiServiceManager.getApiInstance();
       
+      // API服务已包含内置重试机制，不需要额外超时
       final result = await apiService.generateCharacterAnalogy();
       
       setState(() {
         _analogyResult = result;
       });
     } catch (e) {
+      String errorMessage = '人物比喻生成失败';
+      if (e is TimeoutException) {
+        errorMessage = '比喻请求超时，请检查网络连接后重试';
+      } else if (e.toString().contains('SocketException')) {
+        errorMessage = '网络连接失败，请检查网络设置';
+      } else {
+        errorMessage = '人物比喻生成失败：${e.toString()}';
+      }
+      
       setState(() {
-        _analogyResult = '人物比喻生成失败：$e';
+        _analogyResult = errorMessage;
       });
     } finally {
       setState(() {
         _isGenerating = false;
       });
+    }
+  }
+
+  Future<void> _saveAnalogy() async {
+    if (_analogyResult.isEmpty || _analogyResult.startsWith('人物比喻生成失败')) return;
+
+    try {
+      final analysis = AnalysisHistory(
+        id: DateTime.now().millisecondsSinceEpoch,
+        type: 'literary_character',
+        result: _analogyResult,
+        functionName: '文学人物比喻',
+        createTime: DateTime.now().toIso8601String(),
+      );
+
+      await StorageService.saveAnalysisToHistory(analysis);
+      
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('比喻结果已保存到历史记录'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('保存失败: $e'),
+            backgroundColor: Colors.red,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
     }
   }
 }
