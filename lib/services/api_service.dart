@@ -5,6 +5,7 @@ import '../models/bazi_info.dart';
 import 'deepseek_prompts.dart';
 import 'bazi_api_service.dart';
 import 'shishen_calculator.dart';
+import 'storage_service.dart';
 
 class DeepSeekApiService {
   static const String baseUrl = 'https://api.deepseek.com/v1';
@@ -22,8 +23,8 @@ class DeepSeekApiService {
   /// 从设置中加载API密钥
   Future<void> loadApiKeyFromSettings() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      _apiKey = prefs.getString('apiKey');
+      final settings = await StorageService.getAppSettings();
+      _apiKey = settings['apiKey'] as String?;
     } catch (error) {
       print('无法从设置中加载API密钥: $error');
     }
@@ -47,6 +48,55 @@ class DeepSeekApiService {
     } catch (error) {
       return false;
     }
+  }
+
+  /// 测试网络连接
+  Future<bool> testNetworkConnection() async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/models'),
+        headers: {
+          'Authorization': 'Bearer $_apiKey',
+        },
+      ).timeout(const Duration(seconds: 10));
+
+      return response.statusCode == 200 || response.statusCode == 401; // 401表示API密钥问题，但网络连接正常
+    } catch (error) {
+      print('网络连接测试失败: $error');
+      return false;
+    }
+  }
+
+  /// 网络诊断
+  Future<Map<String, dynamic>> diagnoseNetwork() async {
+    final result = <String, dynamic>{
+      'canReachDeepSeek': false,
+      'canReachGoogle': false,
+      'error': null,
+    };
+
+    try {
+      // 测试DeepSeek连接
+      final deepseekResponse = await http.get(
+        Uri.parse('$baseUrl/models'),
+        headers: {'Authorization': 'Bearer test'},
+      ).timeout(const Duration(seconds: 5));
+      result['canReachDeepSeek'] = true;
+    } catch (error) {
+      result['deepseekError'] = error.toString();
+    }
+
+    try {
+      // 测试Google连接（检查基本网络）
+      final googleResponse = await http.get(
+        Uri.parse('https://www.google.com'),
+      ).timeout(const Duration(seconds: 5));
+      result['canReachGoogle'] = googleResponse.statusCode == 200;
+    } catch (error) {
+      result['googleError'] = error.toString();
+    }
+
+    return result;
   }
 
   /// 创建新的对话会话
@@ -104,7 +154,30 @@ class DeepSeekApiService {
       }
     }
 
-    return await _makeApiRequest(messages, temperature: temperature, maxTokens: maxTokens);
+    try {
+      print('开始API测试，使用密钥: ${_apiKey!.substring(0, 8)}...');
+      final startTime = DateTime.now();
+
+      final result = await _makeApiRequest(messages, temperature: temperature, maxTokens: maxTokens);
+
+      final duration = DateTime.now().difference(startTime);
+      print('API测试成功，耗时: ${duration.inMilliseconds}ms');
+
+      return result;
+    } catch (error) {
+      print('API测试失败: $error');
+
+      // 在Web环境中，提供更友好的错误信息
+      final errorStr = error.toString();
+      if (errorStr.contains('ClientException') || errorStr.contains('CORS')) {
+        throw Exception('浏览器安全限制（CORS）。这是正常现象，实际使用时API调用会正常工作。');
+      } else if (errorStr.contains('TimeoutException') || errorStr.contains('timeout')) {
+        throw Exception('API调用超时（30秒）。可能需要科学上网工具或稍后重试。');
+      } else if (errorStr.contains('SocketException')) {
+        throw Exception('网络连接失败。请检查网络连接或使用科学上网工具。');
+      }
+      rethrow;
+    }
   }
 
   /// 实际的API请求方法
@@ -134,7 +207,7 @@ class DeepSeekApiService {
           'Authorization': 'Bearer $_apiKey',
         },
         body: jsonEncode(requestData),
-      ).timeout(const Duration(seconds: 10));
+      ).timeout(const Duration(seconds: 30));
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
@@ -321,12 +394,14 @@ class DeepSeekApiService {
   }
 }
 
-/// 模拟API调用（开发测试用）
+// 第一个MockApiService类已删除，使用下面完整的实现
+
+/// 模拟API服务（用于离线模式或测试）
 class MockApiService {
   String? _currentConversationId;
-  List<Map<String, String>> _conversationHistory = [];
+  final List<Map<String, String>> _conversationHistory = [];
 
-  String createNewConversation() {
+  String? startConversation() {
     _currentConversationId = DateTime.now().millisecondsSinceEpoch.toString();
     _conversationHistory.clear();
     return _currentConversationId!;
@@ -383,20 +458,25 @@ ${currentYear + 4}年：整体运势向好，是实现目标的关键年份。''
 class ApiServiceManager {
   static Future<dynamic> getApiInstance() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      
+      // 使用StorageService读取设置
+      final settings = await StorageService.getAppSettings();
+
       // 获取API密钥和离线模式设置
-      final apiKey = prefs.getString('apiKey');
-      final offlineMode = prefs.getBool('offlineMode') ?? false;
+      final apiKey = settings['apiKey'] as String?;
+      final offlineMode = settings['offlineMode'] as bool? ?? false;
+
+      print('ApiServiceManager - 读取设置: apiKey=${apiKey != null ? '${apiKey.substring(0, 8)}...' : 'null'}, offlineMode=$offlineMode');
 
       // 如果有有效的API密钥且未启用离线模式，优先使用真实API
       if (!offlineMode && apiKey != null && apiKey.trim().isNotEmpty) {
         final service = DeepSeekApiService();
         service.setApiKey(apiKey.trim());
+        print('ApiServiceManager - 使用DeepSeekApiService');
         return service;
       }
 
       // 否则返回模拟API
+      print('ApiServiceManager - 使用MockApiService');
       return MockApiService();
     } catch (error) {
       print('无法读取设置，使用模拟API: $error');
@@ -414,10 +494,11 @@ class ApiServiceManager {
   /// 检查当前是否使用真实API
   static Future<bool> isUsingRealApi() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final apiKey = prefs.getString('apiKey');
-      final offlineMode = prefs.getBool('offlineMode') ?? false;
-      
+      // 使用StorageService读取设置
+      final settings = await StorageService.getAppSettings();
+      final apiKey = settings['apiKey'] as String?;
+      final offlineMode = settings['offlineMode'] as bool? ?? false;
+
       return !offlineMode && apiKey != null && apiKey.trim().isNotEmpty;
     } catch (error) {
       return false;

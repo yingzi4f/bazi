@@ -5,6 +5,7 @@ import '../models/bazi_info.dart';
 import '../services/storage_service.dart';
 import '../services/api_service.dart';
 import '../services/bazi_api_service.dart';
+import 'simple_settings_screen.dart';
 
 class ResultScreen extends StatefulWidget {
   const ResultScreen({super.key});
@@ -21,6 +22,13 @@ class _ResultScreenState extends State<ResultScreen> {
   String _briefAnalysis = '';
   List<String> _dayunAnalyses = [];
   bool _isAnalyzing = false;
+  bool _isUsingRealApi = false;
+
+  // 展开/折叠状态
+  bool _isBriefAnalysisExpanded = false;
+  bool _isDayunTableExpanded = false;
+  bool _isDayunAnalysisExpanded = false;
+  bool _isLiuNianExpanded = false;
 
   @override
   void initState() {
@@ -98,8 +106,24 @@ class _ResultScreenState extends State<ResultScreen> {
     });
 
     try {
+      // 获取详细的设置信息进行调试
+      final settings = await StorageService.getAppSettings();
+      final apiKey = settings['apiKey'] as String?;
+      final offlineMode = settings['offlineMode'] as bool? ?? false;
+
+      print('=== API服务调试信息 ===');
+      print('API密钥: ${apiKey != null ? '${apiKey.substring(0, 8)}...' : 'null'}');
+      print('离线模式: $offlineMode');
+      print('API密钥长度: ${apiKey?.length ?? 0}');
+      print('API密钥是否为空: ${apiKey?.trim().isEmpty ?? true}');
+
       final apiService = await ApiServiceManager.getApiInstance();
-      
+      _isUsingRealApi = await ApiServiceManager.isUsingRealApi();
+
+      print('使用的API服务: ${_isUsingRealApi ? 'DeepSeek真实API' : '模拟API'}');
+      print('API服务类型: ${apiService.runtimeType}');
+      print('========================');
+
       // 获取八字简评
       _briefAnalysis = await apiService.getBaziAnalysis(apiResponse);
 
@@ -109,7 +133,28 @@ class _ResultScreenState extends State<ResultScreen> {
 
     } catch (e) {
       print('AI分析错误: $e');
-      _briefAnalysis = 'AI分析暂不可用';
+
+      // 提供更详细的错误信息
+      String errorMessage = 'AI分析失败';
+      final errorStr = e.toString();
+
+      if (errorStr.contains('TimeoutException') || errorStr.contains('timeout')) {
+        errorMessage = 'AI分析超时，请稍后重试';
+      } else if (errorStr.contains('SocketException') || errorStr.contains('Connection refused')) {
+        errorMessage = 'AI分析网络连接失败，请检查网络或使用科学上网工具';
+      } else if (errorStr.contains('401') || errorStr.contains('Invalid API key')) {
+        errorMessage = 'API密钥无效，请在设置中检查API密钥';
+      } else if (errorStr.contains('403')) {
+        errorMessage = 'API密钥权限不足或已过期';
+      } else if (errorStr.contains('429')) {
+        errorMessage = 'API调用频率超限，请稍后重试';
+      } else if (errorStr.contains('CORS') || errorStr.contains('ClientException')) {
+        errorMessage = 'AI分析受浏览器安全限制，建议使用移动端应用';
+      } else {
+        errorMessage = 'AI分析失败：${errorStr.length > 100 ? errorStr.substring(0, 100) + '...' : errorStr}';
+      }
+
+      _briefAnalysis = errorMessage;
       _dayunAnalyses = [];
     }
 
@@ -126,6 +171,33 @@ class _ResultScreenState extends State<ResultScreen> {
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
         elevation: 0,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.settings),
+            onPressed: () {
+              print('🔧 设置按钮被点击');
+              try {
+                print('🔧 开始导航到设置页面');
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) {
+                      print('🔧 正在构建设置页面');
+                      return const SimpleSettingsScreen();
+                    },
+                  ),
+                ).then((value) {
+                  print('🔧 设置页面返回: $value');
+                }).catchError((error) {
+                  print('🔧 导航错误: $error');
+                });
+              } catch (e) {
+                print('🔧 设置按钮点击错误: $e');
+              }
+            },
+            tooltip: '设置API密钥',
+          ),
+        ],
       ),
       body: Container(
         decoration: const BoxDecoration(
@@ -287,442 +359,12 @@ class _ResultScreenState extends State<ResultScreen> {
                   Container(
                     padding: const EdgeInsets.all(AppStyles.spacingS),
                     child: const Text(
-                      '日期',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                  ...columnLabels.map((label) => 
-                    Container(
-                      padding: const EdgeInsets.all(AppStyles.spacingS),
-                      child: Text(
-                        label,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                    ),
-                  ).toList(),
-                ],
-              ),
-              // 主星行
-              TableRow(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(AppStyles.spacingS),
-                    child: const Text(
-                      '主星',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                  ...pillars.map((pillar) => 
-                    Container(
-                      padding: const EdgeInsets.all(AppStyles.spacingS),
-                      child: Text(
-                        pillar.mainStar,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: AppColors.textSecondary,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                  ).toList(),
-                ],
-              ),
-              // 天干行
-              TableRow(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(AppStyles.spacingS),
-                    child: const Text(
-                      '天干',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                  ...pillars.map((pillar) => 
-                    Container(
-                      padding: const EdgeInsets.all(AppStyles.spacingS),
-                      child: Text(
-                        pillar.tianGan,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: _getTianGanColor(pillar.tianGan),
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
-                        ),
-                      ),
-                    ),
-                  ).toList(),
-                ],
-              ),
-              // 地支行
-              TableRow(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(AppStyles.spacingS),
-                    child: const Text(
-                      '地支',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                  ...pillars.map((pillar) => 
-                    Container(
-                      padding: const EdgeInsets.all(AppStyles.spacingS),
-                      child: Text(
-                        pillar.diZhi,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: _getDiZhiColor(pillar.diZhi),
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
-                        ),
-                      ),
-                    ),
-                  ).toList(),
-                ],
-              ),
-              // 藏干行
-              TableRow(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(AppStyles.spacingS),
-                    child: const Text(
-                      '藏干',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                  ...pillars.map((pillar) => 
-                    Container(
-                      padding: const EdgeInsets.all(AppStyles.spacingS),
-                      child: Column(
-                        children: pillar.hiddenStems.map((stem) => 
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 1),
-                            child: Text(
-                              stem,
-                              style: TextStyle(
-                                color: _getTianGanColor(stem),
-                                fontSize: 12,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ),
-                        ).toList(),
-                      ),
-                    ),
-                  ).toList(),
-                ],
-              ),
-              // 副星行
-              TableRow(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(AppStyles.spacingS),
-                    child: const Text(
-                      '副星',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                  ...pillars.map((pillar) => 
-                    Container(
-                      padding: const EdgeInsets.all(AppStyles.spacingS),
-                      child: Column(
-                        children: pillar.hiddenStars.map((star) => 
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 1),
-                            child: Text(
-                              star,
-                              style: const TextStyle(
-                                fontSize: 10,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          ),
-                        ).toList(),
-                      ),
-                    ),
-                  ).toList(),
-                ],
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildBriefAnalysis() {
-    return Container(
-      decoration: AppStyles.cardDecoration,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(AppStyles.spacingM),
-            decoration: const BoxDecoration(
-              color: AppColors.accent,
-              borderRadius: BorderRadius.only(
-                topLeft: Radius.circular(AppStyles.radiusM),
-                topRight: Radius.circular(AppStyles.radiusM),
-              ),
-            ),
-            child: const Row(
-              children: [
-                Icon(Icons.psychology, color: Colors.white),
-                SizedBox(width: AppStyles.spacingS),
-                Text(
-                  '八字简评',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(AppStyles.spacingM),
-            child: _isAnalyzing
-                ? const Row(
-                    children: [
-                      SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                      SizedBox(width: AppStyles.spacingS),
-                      Text('AI正在分析中...'),
-                    ],
-                  )
-                : Text(
-                    _briefAnalysis.isEmpty ? '暂无分析内容' : _briefAnalysis,
-                    style: AppStyles.bodyMedium,
-                  ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDayunTable() {
-    final dayunData = _baziResult!.dayunData.take(12).toList(); // 显示前12步大运
-
-    return Container(
-      decoration: AppStyles.cardDecoration,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(AppStyles.spacingM),
-            decoration: const BoxDecoration(
-              color: AppColors.primary,
-              borderRadius: BorderRadius.only(
-                topLeft: Radius.circular(AppStyles.radiusM),
-                topRight: Radius.circular(AppStyles.radiusM),
-              ),
-            ),
-            child: const Row(
-              children: [
-                Text(
-                  '大运排盘',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: DataTable(
-              border: TableBorder.all(color: AppColors.border),
-              columns: const [
-                DataColumn(label: Text('大运')),
-                DataColumn(label: Text('年龄')),
-                DataColumn(label: Text('天干')),
-                DataColumn(label: Text('地支')),
-              ],
-              rows: dayunData.map((dayun) => DataRow(
-                cells: [
-                  DataCell(Text(dayun.pillar)),
-                  DataCell(Text(dayun.ageRange)),
-                  DataCell(Text(
-                    dayun.tianGan,
-                    style: TextStyle(
-                      color: _getTianGanColor(dayun.tianGan),
-                      fontWeight: FontWeight.bold,
-                    ),
-                  )),
-                  DataCell(Text(
-                    dayun.diZhi,
-                    style: TextStyle(
-                      color: _getDiZhiColor(dayun.diZhi),
-                      fontWeight: FontWeight.bold,
-                    ),
-                  )),
-                ],
-              )).toList(),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-              // 主星行
-              TableRow(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(AppStyles.spacingS),
-                    child: const Text(
-                      '主星',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                  ...pillars.map((pillar) => 
-                    Container(
-                      padding: const EdgeInsets.all(AppStyles.spacingS),
-                      child: Text(
-                        pillar.mainStar,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: AppColors.textSecondary,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                  ).toList(),
-                ],
-              ),
-              // 天干行
-              TableRow(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(AppStyles.spacingS),
-                    child: const Text(
-                      '天干',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                  ...pillars.map((pillar) => 
-                    Container(
-                      padding: const EdgeInsets.all(AppStyles.spacingS),
-                      child: Text(
-                        pillar.tianGan,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: _getTianGanColor(pillar.tianGan),
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
-                        ),
-                      ),
-                    ),
-                  ).toList(),
-                ],
-              ),
-              // 地支行
-              TableRow(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(AppStyles.spacingS),
-                    child: const Text(
-                      '地支',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                  ...pillars.map((pillar) => 
-                    Container(
-                      padding: const EdgeInsets.all(AppStyles.spacingS),
-                      child: Text(
-                        pillar.diZhi,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: _getDiZhiColor(pillar.diZhi),
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
-                        ),
-                      ),
-                    ),
-                  ).toList(),
-                ],
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildCangGanTable() {
-    final pillars = _baziResult!.baziData.pillars;
-    const columnLabels = ['年柱', '月柱', '日柱', '时柱'];
-
-    // 计算最大藏干数量以确定需要多少行
-    int maxHiddenStems = 0;
-    for (final pillar in pillars) {
-      if (pillar.hiddenStems.length > maxHiddenStems) {
-        maxHiddenStems = pillar.hiddenStems.length;
-      }
-    }
-
-    return Container(
-      decoration: AppStyles.cardDecoration,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(AppStyles.spacingM),
-            decoration: const BoxDecoration(
-              color: AppColors.secondary,
-              borderRadius: BorderRadius.only(
-                topLeft: Radius.circular(AppStyles.radiusM),
-                topRight: Radius.circular(AppStyles.radiusM),
-              ),
-            ),
-            child: const Row(
-              children: [
-                Text(
-                  '藏干详解',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Table(
-            border: TableBorder.all(color: AppColors.border),
-            columnWidths: const {
-              0: FixedColumnWidth(60), // 左侧标签列固定宽度
-            },
-            children: [
-              // 表头行
-              TableRow(
-                decoration: const BoxDecoration(color: AppColors.backgroundLight),
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(AppStyles.spacingS),
-                    child: const Text(
                       '',
                       textAlign: TextAlign.center,
                       style: TextStyle(fontWeight: FontWeight.bold),
                     ),
                   ),
-                  ...columnLabels.map((label) => 
+                  ...columnLabels.map((label) =>
                     Container(
                       padding: const EdgeInsets.all(AppStyles.spacingS),
                       child: Text(
@@ -731,7 +373,88 @@ class _ResultScreenState extends State<ResultScreen> {
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                     ),
-                  ).toList(),
+                  ),
+                ],
+              ),
+              // 主星行
+              TableRow(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(AppStyles.spacingS),
+                    child: const Text(
+                      '主星',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                  ...pillars.map((pillar) =>
+                    Container(
+                      padding: const EdgeInsets.all(AppStyles.spacingS),
+                      child: Text(
+                        pillar.mainStar,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppColors.primary,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              // 天干行
+              TableRow(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(AppStyles.spacingS),
+                    child: const Text(
+                      '天干',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                  ...pillars.map((pillar) => 
+                    Container(
+                      padding: const EdgeInsets.all(AppStyles.spacingS),
+                      child: Text(
+                        pillar.tianGan,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: _getTianGanColor(pillar.tianGan),
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              // 地支行
+              TableRow(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(AppStyles.spacingS),
+                    child: const Text(
+                      '地支',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                  ...pillars.map((pillar) => 
+                    Container(
+                      padding: const EdgeInsets.all(AppStyles.spacingS),
+                      child: Text(
+                        pillar.diZhi,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: _getDiZhiColor(pillar.diZhi),
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
+                      ),
+                    ),
+                  ),
                 ],
               ),
               // 藏干行
@@ -764,7 +487,7 @@ class _ResultScreenState extends State<ResultScreen> {
                         ).toList(),
                       ),
                     ),
-                  ).toList(),
+                  ),
                 ],
               ),
               // 副星行
@@ -796,7 +519,7 @@ class _ResultScreenState extends State<ResultScreen> {
                         ).toList(),
                       ),
                     ),
-                  ).toList(),
+                  ),
                 ],
               ),
             ],
@@ -809,33 +532,46 @@ class _ResultScreenState extends State<ResultScreen> {
   Widget _buildBriefAnalysis() {
     return Container(
       decoration: AppStyles.cardDecoration,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(AppStyles.spacingM),
-            decoration: const BoxDecoration(
-              color: AppColors.accent,
-              borderRadius: BorderRadius.only(
-                topLeft: Radius.circular(AppStyles.radiusM),
-                topRight: Radius.circular(AppStyles.radiusM),
+      child: ExpansionTile(
+        initiallyExpanded: _isBriefAnalysisExpanded,
+        onExpansionChanged: (expanded) {
+          setState(() {
+            _isBriefAnalysisExpanded = expanded;
+          });
+        },
+        backgroundColor: Colors.transparent,
+        collapsedBackgroundColor: Colors.transparent,
+        title: Row(
+          children: [
+            const Icon(Icons.psychology, color: AppColors.accent),
+            const SizedBox(width: AppStyles.spacingS),
+            const Text(
+              '八字简评',
+              style: TextStyle(
+                color: AppColors.accent,
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
               ),
             ),
-            child: const Row(
-              children: [
-                Icon(Icons.psychology, color: Colors.white),
-                SizedBox(width: AppStyles.spacingS),
-                Text(
-                  '八字简评',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
+            const Spacer(),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              decoration: BoxDecoration(
+                color: _isUsingRealApi ? Colors.green : Colors.orange,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                _isUsingRealApi ? 'AI分析' : '模拟数据',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
                 ),
-              ],
+              ),
             ),
-          ),
+          ],
+        ),
+        children: [
           Padding(
             padding: const EdgeInsets.all(AppStyles.spacingM),
             child: _isAnalyzing
@@ -850,9 +586,49 @@ class _ResultScreenState extends State<ResultScreen> {
                       Text('AI正在分析中...'),
                     ],
                   )
-                : Text(
-                    _briefAnalysis.isEmpty ? '暂无分析内容' : _briefAnalysis,
-                    style: AppStyles.bodyMedium,
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // API状态提示
+                      if (_briefAnalysis.isNotEmpty)
+                        Container(
+                          margin: const EdgeInsets.only(bottom: AppStyles.spacingM),
+                          padding: const EdgeInsets.all(AppStyles.spacingM),
+                          decoration: BoxDecoration(
+                            color: _isUsingRealApi
+                                ? Colors.green.withValues(alpha: 0.1)
+                                : Colors.orange.withValues(alpha: 0.1),
+                            border: Border.all(
+                              color: _isUsingRealApi ? Colors.green : Colors.orange
+                            ),
+                            borderRadius: BorderRadius.circular(AppStyles.radiusS),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                _isUsingRealApi ? Icons.check_circle : Icons.info,
+                                color: _isUsingRealApi ? Colors.green : Colors.orange,
+                                size: 20,
+                              ),
+                              const SizedBox(width: AppStyles.spacingS),
+                              Expanded(
+                                child: Text(
+                                  _isUsingRealApi
+                                      ? '✅ 正在使用DeepSeek AI进行真实分析'
+                                      : '⚠️ 当前显示的是模拟数据。要获得真实的AI分析，请在设置中配置DeepSeek API密钥。',
+                                  style: AppStyles.bodySmall.copyWith(
+                                    color: _isUsingRealApi ? Colors.green[800] : Colors.orange[800]
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      Text(
+                        _briefAnalysis.isEmpty ? '暂无分析内容' : _briefAnalysis,
+                        style: AppStyles.bodyMedium,
+                      ),
+                    ],
                   ),
           ),
         ],
@@ -865,61 +641,79 @@ class _ResultScreenState extends State<ResultScreen> {
 
     return Container(
       decoration: AppStyles.cardDecoration,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(AppStyles.spacingM),
-            decoration: const BoxDecoration(
-              color: AppColors.primary,
-              borderRadius: BorderRadius.only(
-                topLeft: Radius.circular(AppStyles.radiusM),
-                topRight: Radius.circular(AppStyles.radiusM),
+      child: ExpansionTile(
+        initiallyExpanded: _isDayunTableExpanded,
+        onExpansionChanged: (expanded) {
+          setState(() {
+            _isDayunTableExpanded = expanded;
+          });
+        },
+        backgroundColor: Colors.transparent,
+        collapsedBackgroundColor: Colors.transparent,
+        title: Row(
+          children: [
+            const Icon(Icons.table_chart, color: AppColors.primary),
+            const SizedBox(width: AppStyles.spacingS),
+            const Text(
+              '大运排盘',
+              style: TextStyle(
+                color: AppColors.primary,
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
               ),
             ),
-            child: const Row(
-              children: [
-                Text(
-                  '大运排盘',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
+            const Spacer(),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              decoration: BoxDecoration(
+                color: Colors.blue,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Text(
+                '传统计算',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
                 ),
-              ],
+              ),
             ),
-          ),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: DataTable(
-              border: TableBorder.all(color: AppColors.border),
-              columns: const [
-                DataColumn(label: Text('大运')),
-                DataColumn(label: Text('年龄')),
-                DataColumn(label: Text('天干')),
-                DataColumn(label: Text('地支')),
-              ],
-              rows: dayunData.map((dayun) => DataRow(
-                cells: [
-                  DataCell(Text(dayun.pillar)),
-                  DataCell(Text(dayun.ageRange)),
-                  DataCell(Text(
-                    dayun.tianGan,
-                    style: TextStyle(
-                      color: _getTianGanColor(dayun.tianGan),
-                      fontWeight: FontWeight.bold,
-                    ),
-                  )),
-                  DataCell(Text(
-                    dayun.diZhi,
-                    style: TextStyle(
-                      color: _getDiZhiColor(dayun.diZhi),
-                      fontWeight: FontWeight.bold,
-                    ),
-                  )),
+          ],
+        ),
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(AppStyles.spacingM),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: DataTable(
+                border: TableBorder.all(color: AppColors.border),
+                columns: const [
+                  DataColumn(label: Text('大运')),
+                  DataColumn(label: Text('年龄')),
+                  DataColumn(label: Text('天干')),
+                  DataColumn(label: Text('地支')),
                 ],
-              )).toList(),
+                rows: dayunData.map((dayun) => DataRow(
+                  cells: [
+                    DataCell(Text(dayun.pillar)),
+                    DataCell(Text(dayun.ageRange)),
+                    DataCell(Text(
+                      dayun.tianGan,
+                      style: TextStyle(
+                        color: _getTianGanColor(dayun.tianGan),
+                        fontWeight: FontWeight.bold,
+                      ),
+                    )),
+                    DataCell(Text(
+                      dayun.diZhi,
+                      style: TextStyle(
+                        color: _getDiZhiColor(dayun.diZhi),
+                        fontWeight: FontWeight.bold,
+                      ),
+                    )),
+                  ],
+                )).toList(),
+              ),
             ),
           ),
         ],
@@ -927,46 +721,63 @@ class _ResultScreenState extends State<ResultScreen> {
     );
   }
 
+  // 旧的藏干详解表格方法已删除，现在使用 _buildCompleteBaziTable 统一显示
+
+  // 重复的 _buildDayunTable 方法已删除
+
   Widget _buildDayunAnalysis() {
     return Container(
       decoration: AppStyles.cardDecoration,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(AppStyles.spacingM),
-            decoration: const BoxDecoration(
-              color: AppColors.secondary,
-              borderRadius: BorderRadius.only(
-                topLeft: Radius.circular(AppStyles.radiusM),
-                topRight: Radius.circular(AppStyles.radiusM),
+      child: ExpansionTile(
+        initiallyExpanded: _isDayunAnalysisExpanded,
+        onExpansionChanged: (expanded) {
+          setState(() {
+            _isDayunAnalysisExpanded = expanded;
+          });
+        },
+        backgroundColor: Colors.transparent,
+        collapsedBackgroundColor: Colors.transparent,
+        title: Row(
+          children: [
+            const Icon(Icons.timeline, color: Colors.deepOrange),
+            const SizedBox(width: AppStyles.spacingS),
+            const Text(
+              '大运分析',
+              style: TextStyle(
+                color: Colors.deepOrange,
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
               ),
             ),
-            child: Row(
-              children: [
-                const Icon(Icons.timeline, color: Colors.white),
-                const SizedBox(width: AppStyles.spacingS),
-                const Text(
-                  '大运分析',
-                  style: TextStyle(
+            const Spacer(),
+            if (_isAnalyzing)
+              const SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  valueColor: AlwaysStoppedAnimation<Color>(Colors.deepOrange),
+                ),
+              )
+            else
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: _isUsingRealApi ? Colors.green : Colors.orange,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  _isUsingRealApi ? 'AI分析' : '模拟数据',
+                  style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 16,
+                    fontSize: 10,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                const Spacer(),
-                if (_isAnalyzing)
-                  const SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                    ),
-                  ),
-              ],
-            ),
-          ),
+              ),
+          ],
+        ),
+        children: [
           if (_dayunAnalyses.isEmpty && !_isAnalyzing)
             const Padding(
               padding: EdgeInsets.all(AppStyles.spacingM),
@@ -1009,45 +820,63 @@ class _ResultScreenState extends State<ResultScreen> {
 
     return Container(
       decoration: AppStyles.cardDecoration,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(AppStyles.spacingM),
-            decoration: const BoxDecoration(
-              color: AppColors.accent,
-              borderRadius: BorderRadius.only(
-                topLeft: Radius.circular(AppStyles.radiusM),
-                topRight: Radius.circular(AppStyles.radiusM),
+      child: ExpansionTile(
+        initiallyExpanded: _isLiuNianExpanded,
+        onExpansionChanged: (expanded) {
+          setState(() {
+            _isLiuNianExpanded = expanded;
+          });
+        },
+        backgroundColor: Colors.transparent,
+        collapsedBackgroundColor: Colors.transparent,
+        title: Row(
+          children: [
+            const Icon(Icons.calendar_today, color: AppColors.accent),
+            const SizedBox(width: AppStyles.spacingS),
+            const Text(
+              '流年预览',
+              style: TextStyle(
+                color: AppColors.accent,
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
               ),
             ),
-            child: const Row(
-              children: [
-                Text(
-                  '流年预览',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
+            const Spacer(),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              decoration: BoxDecoration(
+                color: Colors.purple,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Text(
+                '传统计算',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
                 ),
-              ],
+              ),
             ),
-          ),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: DataTable(
-              border: TableBorder.all(color: AppColors.border),
-              columns: const [
-                DataColumn(label: Text('年份')),
-                DataColumn(label: Text('干支')),
-              ],
-              rows: liuNianData.map((liunian) => DataRow(
-                cells: [
-                  DataCell(Text(liunian.year.toString())),
-                  DataCell(Text(liunian.ganzhi)),
+          ],
+        ),
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(AppStyles.spacingM),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: DataTable(
+                border: TableBorder.all(color: AppColors.border),
+                columns: const [
+                  DataColumn(label: Text('年份')),
+                  DataColumn(label: Text('干支')),
                 ],
-              )).toList(),
+                rows: liuNianData.map((liunian) => DataRow(
+                  cells: [
+                    DataCell(Text(liunian.year.toString())),
+                    DataCell(Text(liunian.ganzhi)),
+                  ],
+                )).toList(),
+              ),
             ),
           ),
         ],
