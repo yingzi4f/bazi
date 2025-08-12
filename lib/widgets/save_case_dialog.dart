@@ -1,0 +1,290 @@
+import 'package:flutter/material.dart';
+import '../constants/app_colors.dart';
+import '../constants/app_styles.dart';
+import '../models/bazi_info.dart';
+import '../services/storage_service.dart';
+
+/// 保存案例对话框
+class SaveCaseDialog extends StatefulWidget {
+  final BaziInfo baziInfo;
+  final BaziResult? baziResult;
+  final Map<String, String>? aiAnalysisResults;
+
+  const SaveCaseDialog({
+    super.key,
+    required this.baziInfo,
+    this.baziResult,
+    this.aiAnalysisResults,
+  });
+
+  @override
+  State<SaveCaseDialog> createState() => _SaveCaseDialogState();
+}
+
+class _SaveCaseDialogState extends State<SaveCaseDialog> {
+  final _noteController = TextEditingController();
+  final Map<String, bool> _selectedAnalysis = {};
+  bool _isLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // 初始化选择状态，默认全部选中
+    if (widget.aiAnalysisResults != null) {
+      for (final key in widget.aiAnalysisResults!.keys) {
+        _selectedAnalysis[key] = true;
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _noteController.dispose();
+    super.dispose();
+  }
+
+  String _getAnalysisDisplayName(String key) {
+    switch (key) {
+      case 'basic_analysis':
+        return '基础性格分析';
+      case 'dayun_analysis':
+        return '大运分析';
+      case 'life_situation':
+        return '人生状况分析';
+      case 'forecast':
+        return '流年近况';
+      case 'literary_character':
+        return '文学人物比喻';
+      case 'custom_analysis':
+        return '自定义分析';
+      default:
+        return key;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppStyles.radiusL),
+      ),
+      child: Container(
+        padding: const EdgeInsets.all(AppStyles.spacingL),
+        constraints: const BoxConstraints(
+          maxWidth: 400,
+          maxHeight: 600,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // 标题
+            Row(
+              children: [
+                const Icon(
+                  Icons.save_outlined,
+                  color: AppColors.primary,
+                  size: 24,
+                ),
+                const SizedBox(width: AppStyles.spacingS),
+                const Text(
+                  '保存八字案例',
+                  style: AppStyles.titleMedium,
+                ),
+                const Spacer(),
+                IconButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: const Icon(Icons.close),
+                  iconSize: 20,
+                ),
+              ],
+            ),
+            const SizedBox(height: AppStyles.spacingM),
+            
+            // 基本信息显示
+            Container(
+              padding: const EdgeInsets.all(AppStyles.spacingM),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceColor,
+                borderRadius: BorderRadius.circular(AppStyles.radiusM),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '八字信息',
+                    style: AppStyles.labelStyle.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: AppStyles.spacingS),
+                  Text(
+                    '姓名: ${widget.baziInfo.name ?? "未设置"}',
+                    style: AppStyles.bodySmall,
+                  ),
+                  Text(
+                    '出生: ${widget.baziInfo.birthDate} ${widget.baziInfo.birthTime}',
+                    style: AppStyles.bodySmall,
+                  ),
+                  Text(
+                    '性别: ${widget.baziInfo.gender == 'male' ? '男' : '女'}',
+                    style: AppStyles.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppStyles.spacingM),
+            
+            // 用户笔记输入
+            TextField(
+              controller: _noteController,
+              maxLines: 3,
+              maxLength: 200,
+              decoration: const InputDecoration(
+                labelText: '添加笔记（可选）',
+                hintText: '输入你对这个八字的笔记或备注...',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: AppStyles.spacingM),
+            
+            // AI分析结果选择
+            if (widget.aiAnalysisResults != null && widget.aiAnalysisResults!.isNotEmpty) ...[
+              Text(
+                '选择要保存的AI分析结果:',
+                style: AppStyles.labelStyle.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: AppStyles.spacingS),
+              Flexible(
+                child: Container(
+                  constraints: const BoxConstraints(maxHeight: 200),
+                  child: SingleChildScrollView(
+                    child: Column(
+                      children: widget.aiAnalysisResults!.keys.map((key) {
+                        final analysis = widget.aiAnalysisResults![key]!;
+                        final displayName = _getAnalysisDisplayName(key);
+                        final preview = analysis.length > 50 
+                            ? '${analysis.substring(0, 50)}...' 
+                            : analysis;
+                        
+                        return CheckboxListTile(
+                          title: Text(
+                            displayName,
+                            style: AppStyles.bodyMedium,
+                          ),
+                          subtitle: Text(
+                            preview,
+                            style: AppStyles.bodySmall.copyWith(
+                              color: AppColors.textSecondary,
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          value: _selectedAnalysis[key] ?? false,
+                          onChanged: (value) {
+                            setState(() {
+                              _selectedAnalysis[key] = value ?? false;
+                            });
+                          },
+                          dense: true,
+                          activeColor: AppColors.primary,
+                        );
+                      }).toList(),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppStyles.spacingM),
+            ],
+            
+            // 按钮区域
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton(
+                  onPressed: _isLoading ? null : () => Navigator.of(context).pop(),
+                  child: const Text('取消'),
+                ),
+                const SizedBox(width: AppStyles.spacingS),
+                ElevatedButton(
+                  onPressed: _isLoading ? null : _saveCaseToStorage,
+                  style: AppStyles.primaryButtonStyle,
+                  child: _isLoading
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                          ),
+                        )
+                      : const Text('保存'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _saveCaseToStorage() async {
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      // 筛选用户选择的AI分析结果
+      Map<String, String>? selectedResults;
+      if (widget.aiAnalysisResults != null) {
+        selectedResults = {};
+        for (final entry in widget.aiAnalysisResults!.entries) {
+          if (_selectedAnalysis[entry.key] == true) {
+            selectedResults[entry.key] = entry.value;
+          }
+        }
+      }
+
+      final savedCase = SavedBaziCase(
+        id: DateTime.now().millisecondsSinceEpoch,
+        baziInfo: widget.baziInfo,
+        baziResult: widget.baziResult,
+        userNote: _noteController.text.trim().isEmpty 
+            ? null 
+            : _noteController.text.trim(),
+        aiAnalysisResults: selectedResults?.isEmpty == true ? null : selectedResults,
+        createTime: DateTime.now().toIso8601String(),
+      );
+
+      await StorageService.saveBaziCase(savedCase);
+
+      if (mounted) {
+        Navigator.of(context).pop(true); // 返回true表示保存成功
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('八字案例保存成功！'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('保存失败: $error'),
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+}

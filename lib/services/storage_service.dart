@@ -10,6 +10,7 @@ class StorageService {
   static const String _appSettingsKey = 'appSettings';
   static const String _isFirstLaunchKey = 'isFirstLaunch';
   static const String _dayunStartAgeKey = 'dayunStartAge';
+  static const String _savedCasesKey = 'savedBaziCases';
 
   /// 保存当前八字信息
   static Future<void> saveCurrentBazi(BaziInfo baziInfo) async {
@@ -212,6 +213,76 @@ class StorageService {
   static Future<int> getDayunStartAge() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getInt(_dayunStartAgeKey) ?? 3; // 默认3岁
+  }
+
+  /// 保存八字案例
+  static Future<void> saveBaziCase(SavedBaziCase baziCase) async {
+    final prefs = await SharedPreferences.getInstance();
+    final casesJson = prefs.getString(_savedCasesKey);
+    
+    List<Map<String, dynamic>> cases = [];
+    if (casesJson != null) {
+      try {
+        final decoded = jsonDecode(casesJson);
+        if (decoded is List) {
+          cases = List<Map<String, dynamic>>.from(decoded);
+        }
+      } catch (e) {
+        print('解析保存的案例失败: $e');
+      }
+    }
+
+    // 检查是否已存在相同ID的案例
+    final existingIndex = cases.indexWhere((caseData) => caseData['id'] == baziCase.id);
+    if (existingIndex != -1) {
+      // 更新existing案例
+      cases[existingIndex] = baziCase.toJson();
+    } else {
+      // 添加新案例到列表开头
+      cases.insert(0, baziCase.toJson());
+    }
+
+    await prefs.setString(_savedCasesKey, jsonEncode(cases));
+  }
+
+  /// 获取所有保存的八字案例
+  static Future<List<SavedBaziCase>> getSavedBaziCases() async {
+    final prefs = await SharedPreferences.getInstance();
+    final casesJson = prefs.getString(_savedCasesKey);
+    
+    if (casesJson != null) {
+      try {
+        final decoded = jsonDecode(casesJson);
+        if (decoded is List) {
+          return decoded
+              .cast<Map<String, dynamic>>()
+              .map((json) => SavedBaziCase.fromJson(json))
+              .toList();
+        }
+      } catch (e) {
+        print('解析保存的案例失败: $e');
+      }
+    }
+    return [];
+  }
+
+  /// 删除保存的八字案例
+  static Future<void> deleteBaziCase(int caseId) async {
+    final prefs = await SharedPreferences.getInstance();
+    final casesJson = prefs.getString(_savedCasesKey);
+    
+    if (casesJson != null) {
+      try {
+        final decoded = jsonDecode(casesJson);
+        if (decoded is List) {
+          final cases = List<Map<String, dynamic>>.from(decoded);
+          cases.removeWhere((caseData) => caseData['id'] == caseId);
+          await prefs.setString(_savedCasesKey, jsonEncode(cases));
+        }
+      } catch (e) {
+        print('删除案例失败: $e');
+      }
+    }
   }
 
   /// 清空所有数据

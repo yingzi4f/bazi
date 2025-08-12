@@ -85,33 +85,60 @@ class _AssistantScreenState extends State<AssistantScreen> {
   }
 
   Widget _buildNoBaziView() {
-    return Center(
+    return Padding(
+      padding: const EdgeInsets.all(AppStyles.spacingL),
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
-            Icons.info_outline,
-            size: 64,
-            color: AppColors.textLight,
-          ),
-          const SizedBox(height: AppStyles.spacingM),
-          const Text(
-            '请先输入八字信息',
-            style: AppStyles.bodyLarge,
-          ),
-          const SizedBox(height: AppStyles.spacingS),
-          const Text(
-            '需要先在主页面输入您的八字信息才能使用辅助功能',
-            style: AppStyles.bodyMedium,
-            textAlign: TextAlign.center,
+          // 当前没有八字的提示
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(AppStyles.spacingL),
+              child: Column(
+                children: [
+                  Icon(
+                    Icons.info_outline,
+                    size: 64,
+                    color: AppColors.textLight,
+                  ),
+                  const SizedBox(height: AppStyles.spacingM),
+                  const Text(
+                    '当前没有八字信息',
+                    style: AppStyles.titleMedium,
+                  ),
+                  const SizedBox(height: AppStyles.spacingS),
+                  const Text(
+                    '您可以回到主页输入新的八字，或者从保存的案例中载入',
+                    style: AppStyles.bodyMedium,
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: AppStyles.spacingL),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      ElevatedButton.icon(
+                        onPressed: () {
+                          Navigator.pop(context);
+                        },
+                        icon: const Icon(Icons.home),
+                        label: const Text('返回主页'),
+                      ),
+                      ElevatedButton.icon(
+                        onPressed: _showLoadCaseDialog,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primaryLight,
+                        ),
+                        icon: const Icon(Icons.folder_open),
+                        label: const Text('载入案例'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
           ),
           const SizedBox(height: AppStyles.spacingL),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.pop(context);
-            },
-            child: const Text('返回主页'),
-          ),
+          // 保存的案例预览
+          _buildSavedCasesPreview(),
         ],
       ),
     );
@@ -127,7 +154,17 @@ class _AssistantScreenState extends State<AssistantScreen> {
           _buildBaziInfoCard(),
           const SizedBox(height: AppStyles.spacingL),
           
-          // 功能列表
+          // 八字管理功能
+          _buildFunctionCard(
+            title: '载入其他八字案例',
+            subtitle: '从保存的案例中选择并载入八字信息',
+            icon: Icons.folder_open,
+            color: AppColors.primaryLight,
+            onTap: _showLoadCaseDialog,
+          ),
+          const SizedBox(height: AppStyles.spacingL),
+          
+          // AI分析功能列表
           _buildFunctionCard(
             title: '人生境况分析',
             subtitle: '根据您的标签选择提供个性化分析',
@@ -330,6 +367,152 @@ class _AssistantScreenState extends State<AssistantScreen> {
         baziInfo: _baziInfo!,
         dayMaster: _dayMaster!,
       ),
+    );
+  }
+
+  /// 显示载入案例对话框
+  Future<void> _showLoadCaseDialog() async {
+    final savedCases = await StorageService.getSavedBaziCases();
+    
+    if (!mounted) return;
+    
+    if (savedCases.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('还没有保存的案例'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
+    final selectedCase = await showDialog<SavedBaziCase>(
+      context: context,
+      builder: (context) => _CaseSelectionDialog(cases: savedCases),
+    );
+
+    if (selectedCase != null && mounted) {
+      await _loadSelectedCase(selectedCase);
+    }
+  }
+
+  /// 载入选中的案例
+  Future<void> _loadSelectedCase(SavedBaziCase selectedCase) async {
+    try {
+      // 保存为当前八字
+      await StorageService.saveCurrentBazi(selectedCase.baziInfo);
+      
+      // 重新加载八字数据
+      await _loadBaziData();
+      
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('已载入案例：${selectedCase.displayTitle}'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('载入失败: $e'),
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
+  /// 构建保存案例预览
+  Widget _buildSavedCasesPreview() {
+    return FutureBuilder<List<SavedBaziCase>>(
+      future: StorageService.getSavedBaziCases(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        final cases = snapshot.data ?? [];
+        if (cases.isEmpty) {
+          return Card(
+            child: Padding(
+              padding: const EdgeInsets.all(AppStyles.spacingL),
+              child: Column(
+                children: [
+                  Icon(
+                    Icons.folder_open_outlined,
+                    size: 48,
+                    color: AppColors.textLight,
+                  ),
+                  const SizedBox(height: AppStyles.spacingM),
+                  const Text(
+                    '还没有保存的案例',
+                    style: AppStyles.bodyMedium,
+                  ),
+                  const SizedBox(height: AppStyles.spacingS),
+                  const Text(
+                    '在八字结果页面保存案例后，可以在这里快速载入',
+                    style: AppStyles.bodySmall,
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+
+        return Card(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(AppStyles.spacingM),
+                child: Row(
+                  children: [
+                    const Icon(Icons.history, size: 20),
+                    const SizedBox(width: AppStyles.spacingS),
+                    const Text('最近保存的案例', style: AppStyles.labelStyle),
+                    const Spacer(),
+                    TextButton(
+                      onPressed: _showLoadCaseDialog,
+                      child: const Text('查看全部'),
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(height: 1),
+              ...cases.take(3).map((caseItem) => ListTile(
+                title: Text(caseItem.displayTitle),
+                subtitle: Text(caseItem.formattedCreateTime),
+                leading: CircleAvatar(
+                  backgroundColor: AppColors.primaryLight,
+                  child: Text(
+                    caseItem.baziInfo.name?.isNotEmpty == true 
+                        ? caseItem.baziInfo.name![0] 
+                        : '八',
+                    style: const TextStyle(color: Colors.white),
+                  ),
+                ),
+                trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                onTap: () => _loadSelectedCase(caseItem),
+              )),
+              if (cases.length > 3)
+                Padding(
+                  padding: const EdgeInsets.all(AppStyles.spacingS),
+                  child: Center(
+                    child: TextButton(
+                      onPressed: _showLoadCaseDialog,
+                      child: Text('还有 ${cases.length - 3} 个案例...'),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
@@ -757,5 +940,77 @@ class __CharacterAnalogyDialogState extends State<_CharacterAnalogyDialog> {
         _isGenerating = false;
       });
     }
+  }
+}
+
+/// 案例选择对话框
+class _CaseSelectionDialog extends StatelessWidget {
+  final List<SavedBaziCase> cases;
+
+  const _CaseSelectionDialog({required this.cases});
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppStyles.radiusL),
+      ),
+      child: Container(
+        constraints: const BoxConstraints(maxHeight: 600, maxWidth: 400),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // 标题
+            Padding(
+              padding: const EdgeInsets.all(AppStyles.spacingL),
+              child: Row(
+                children: [
+                  const Icon(Icons.folder_open, color: AppColors.primary),
+                  const SizedBox(width: AppStyles.spacingS),
+                  const Text('选择要载入的案例', style: AppStyles.titleMedium),
+                  const Spacer(),
+                  IconButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close),
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 1),
+            // 案例列表
+            Flexible(
+              child: ListView.builder(
+                itemCount: cases.length,
+                itemBuilder: (context, index) {
+                  final caseItem = cases[index];
+                  return ListTile(
+                    title: Text(caseItem.displayTitle),
+                    subtitle: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('${caseItem.baziInfo.birthDate} ${caseItem.baziInfo.birthTime}'),
+                        Text(caseItem.formattedCreateTime, 
+                             style: AppStyles.bodySmall.copyWith(color: AppColors.textSecondary)),
+                      ],
+                    ),
+                    leading: CircleAvatar(
+                      backgroundColor: AppColors.primaryLight,
+                      child: Text(
+                        caseItem.baziInfo.name?.isNotEmpty == true 
+                            ? caseItem.baziInfo.name![0] 
+                            : '八',
+                        style: const TextStyle(color: Colors.white),
+                      ),
+                    ),
+                    isThreeLine: true,
+                    onTap: () => Navigator.of(context).pop(caseItem),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

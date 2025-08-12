@@ -1,4 +1,5 @@
 import 'package:json_annotation/json_annotation.dart';
+import '../constants/shishen_mapper.dart';
 
 part 'bazi_info.g.dart';
 
@@ -59,6 +60,12 @@ class BaziPillar {
   Map<String, dynamic> toJson() => _$BaziPillarToJson(this);
 
   String get pillar => '$tianGan$diZhi';
+  
+  /// 获取十神主星的简称（用于显示）
+  String get displayMainStar => ShishenMapper.getShortName(mainStar);
+  
+  /// 获取藏干十神的简称列表（用于显示）
+  List<String> get displayHiddenStars => ShishenMapper.getShortNames(hiddenStars);
 }
 
 /// 完整的八字数据
@@ -151,6 +158,51 @@ class AnalysisHistory {
 
   factory AnalysisHistory.fromJson(Map<String, dynamic> json) => _$AnalysisHistoryFromJson(json);
   Map<String, dynamic> toJson() => _$AnalysisHistoryToJson(this);
+}
+
+/// 保存的八字案例数据
+@JsonSerializable()
+class SavedBaziCase {
+  final int id;
+  final BaziInfo baziInfo;
+  final BaziResult? baziResult;
+  final String? userNote;
+  final Map<String, String>? aiAnalysisResults;  // 存储各种AI分析结果
+  final String createTime;
+  final String? updateTime;
+
+  const SavedBaziCase({
+    required this.id,
+    required this.baziInfo,
+    this.baziResult,
+    this.userNote,
+    this.aiAnalysisResults,
+    required this.createTime,
+    this.updateTime,
+  });
+
+  factory SavedBaziCase.fromJson(Map<String, dynamic> json) => _$SavedBaziCaseFromJson(json);
+  Map<String, dynamic> toJson() => _$SavedBaziCaseToJson(this);
+
+  /// 获取显示用的简短标题
+  String get displayTitle {
+    if (userNote != null && userNote!.trim().isNotEmpty) {
+      return userNote!.length > 20 ? '${userNote!.substring(0, 20)}...' : userNote!;
+    }
+    final name = baziInfo.name ?? '未命名';
+    return '$name的八字';
+  }
+
+  /// 获取格式化的创建时间
+  String get formattedCreateTime {
+    try {
+      final dateTime = DateTime.parse(createTime);
+      return '${dateTime.year}-${dateTime.month.toString().padLeft(2, '0')}-${dateTime.day.toString().padLeft(2, '0')} '
+             '${dateTime.hour.toString().padLeft(2, '0')}:${dateTime.minute.toString().padLeft(2, '0')}';
+    } catch (e) {
+      return createTime;
+    }
+  }
 }
 
 /// 完整的八字分析结果

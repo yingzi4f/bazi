@@ -115,6 +115,32 @@ Map<String, dynamic> _$AnalysisHistoryToJson(AnalysisHistory instance) =>
       'createTime': instance.createTime,
     };
 
+SavedBaziCase _$SavedBaziCaseFromJson(Map<String, dynamic> json) =>
+    SavedBaziCase(
+      id: (json['id'] as num).toInt(),
+      baziInfo: BaziInfo.fromJson(json['baziInfo'] as Map<String, dynamic>),
+      baziResult:
+          json['baziResult'] == null
+              ? null
+              : BaziResult.fromJson(json['baziResult'] as Map<String, dynamic>),
+      userNote: json['userNote'] as String?,
+      aiAnalysisResults: (json['aiAnalysisResults'] as Map<String, dynamic>?)
+          ?.map((k, e) => MapEntry(k, e as String)),
+      createTime: json['createTime'] as String,
+      updateTime: json['updateTime'] as String?,
+    );
+
+Map<String, dynamic> _$SavedBaziCaseToJson(SavedBaziCase instance) =>
+    <String, dynamic>{
+      'id': instance.id,
+      'baziInfo': instance.baziInfo,
+      'baziResult': instance.baziResult,
+      'userNote': instance.userNote,
+      'aiAnalysisResults': instance.aiAnalysisResults,
+      'createTime': instance.createTime,
+      'updateTime': instance.updateTime,
+    };
+
 BaziResult _$BaziResultFromJson(Map<String, dynamic> json) => BaziResult(
   baziData: BaziData.fromJson(json['baziData'] as Map<String, dynamic>),
   dayunData:

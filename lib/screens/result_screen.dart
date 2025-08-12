@@ -6,6 +6,7 @@ import '../services/storage_service.dart';
 import '../services/api_service.dart';
 import '../services/bazi_api_service.dart';
 import 'simple_settings_screen.dart';
+import '../widgets/save_case_dialog.dart';
 
 class ResultScreen extends StatefulWidget {
   const ResultScreen({super.key});
@@ -23,6 +24,9 @@ class _ResultScreenState extends State<ResultScreen> {
   List<String> _dayunAnalyses = [];
   bool _isAnalyzing = false;
   bool _isUsingRealApi = false;
+  
+  // 存储所有AI分析结果用于保存
+  final Map<String, String> _aiAnalysisResults = {};
 
   // 展开/折叠状态
   bool _isBriefAnalysisExpanded = false;
@@ -126,10 +130,16 @@ class _ResultScreenState extends State<ResultScreen> {
 
       // 获取八字简评
       _briefAnalysis = await apiService.getBaziAnalysis(apiResponse);
+      if (_briefAnalysis.isNotEmpty) {
+        _aiAnalysisResults['basic_analysis'] = _briefAnalysis;
+      }
 
       // 获取大运分析
       final dayunAnalysis = await apiService.getDayunAnalysis(apiResponse);
       _dayunAnalyses = [dayunAnalysis]; // 现在返回单个分析而不是列表
+      if (dayunAnalysis.isNotEmpty) {
+        _aiAnalysisResults['dayun_analysis'] = dayunAnalysis;
+      }
 
     } catch (e) {
       print('AI分析错误: $e');
@@ -172,6 +182,12 @@ class _ResultScreenState extends State<ResultScreen> {
         foregroundColor: Colors.white,
         elevation: 0,
         actions: [
+          // 更新AI按钮
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            onPressed: _isAnalyzing ? null : _refreshAIAnalysis,
+            tooltip: '更新AI分析',
+          ),
           IconButton(
             icon: const Icon(Icons.settings),
             onPressed: () {
@@ -391,7 +407,7 @@ class _ResultScreenState extends State<ResultScreen> {
                     Container(
                       padding: const EdgeInsets.all(AppStyles.spacingS),
                       child: Text(
-                        pillar.mainStar,
+                        pillar.displayMainStar,
                         textAlign: TextAlign.center,
                         style: const TextStyle(
                           fontSize: 12,
@@ -505,7 +521,7 @@ class _ResultScreenState extends State<ResultScreen> {
                     Container(
                       padding: const EdgeInsets.all(AppStyles.spacingS),
                       child: Column(
-                        children: pillar.hiddenStars.map((star) => 
+                        children: pillar.displayHiddenStars.map((star) => 
                           Padding(
                             padding: const EdgeInsets.symmetric(vertical: 1),
                             child: Text(
@@ -888,12 +904,7 @@ class _ResultScreenState extends State<ResultScreen> {
     return SizedBox(
       width: double.infinity,
       child: ElevatedButton(
-        onPressed: () {
-          // TODO: 实现保存案例功能
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('保存功能将在后续版本中实现')),
-          );
-        },
+        onPressed: _baziInfo == null ? null : _showSaveDialog,
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.primary,
           foregroundColor: Colors.white,
@@ -943,5 +954,24 @@ class _ResultScreenState extends State<ResultScreen> {
     final zhiIndex = (year - 4) % 12;
     
     return '${tianGan[ganIndex]}${diZhi[zhiIndex]}';
+  }
+
+  /// 显示保存对话框
+  Future<void> _showSaveDialog() async {
+    if (_baziInfo == null) return;
+
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (context) => SaveCaseDialog(
+        baziInfo: _baziInfo!,
+        baziResult: _baziResult,
+        aiAnalysisResults: _aiAnalysisResults.isEmpty ? null : _aiAnalysisResults,
+      ),
+    );
+
+    // 如果保存成功，可以在这里做额外的处理
+    if (result == true && mounted) {
+      // 保存成功后的处理（如果需要的话）
+    }
   }
 }
