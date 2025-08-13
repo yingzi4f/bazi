@@ -14,13 +14,20 @@ class MainScreen extends StatefulWidget {
 
 class _MainScreenState extends State<MainScreen> {
   int _currentIndex = 0;
+  final GlobalKey<HistoryScreenState> _historyScreenKey = GlobalKey<HistoryScreenState>();
 
-  final List<Widget> _screens = [
-    const BaziInputScreen(),
-    const AssistantScreen(),
-    const WorkshopScreen(),
-    const HistoryScreen(),
-  ];
+  late final List<Widget> _screens;
+
+  @override
+  void initState() {
+    super.initState();
+    _screens = [
+      const BaziInputScreen(),
+      const AssistantScreen(), 
+      const WorkshopScreen(),
+      HistoryScreen(key: _historyScreenKey),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -46,6 +53,10 @@ class _MainScreenState extends State<MainScreen> {
             setState(() {
               _currentIndex = index;
             });
+            // 如果切换到历史记录页面，刷新数据
+            if (index == 3 && _historyScreenKey.currentState != null) {
+              _historyScreenKey.currentState!.refreshHistory();
+            }
           },
           type: BottomNavigationBarType.fixed,
           backgroundColor: Colors.transparent,

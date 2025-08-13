@@ -37,7 +37,51 @@ class _ResultScreenState extends State<ResultScreen> {
   @override
   void initState() {
     super.initState();
-    _loadBaziData();
+    // 只加载用户输入的八字信息，不立即调用API
+    _initializeFromStorage();
+  }
+
+  Future<void> _initializeFromStorage() async {
+    try {
+      setState(() {
+        _isLoading = true;
+        _errorMessage = null;
+      });
+
+      // 从存储中获取八字信息
+      _baziInfo = await StorageService.getCurrentBazi();
+      if (_baziInfo == null) {
+        setState(() {
+          _errorMessage = '未找到八字信息，请重新输入八字';
+          _isLoading = false;
+        });
+        return;
+      }
+
+      // 检查是否已有计算结果缓存
+      final existingResult = await _loadCachedResult();
+      if (existingResult != null) {
+        setState(() {
+          _isLoading = false;
+        });
+        // 如果有缓存结果，自动开始AI分析
+        _startAIAnalysis(existingResult);
+      } else {
+        // 没有缓存，需要调用API计算八字
+        await _loadBaziData();
+      }
+    } catch (e) {
+      setState(() {
+        _errorMessage = '初始化失败：$e';
+        _isLoading = false;
+      });
+    }
+  }
+
+  Future<BaziApiResponse?> _loadCachedResult() async {
+    // 这里可以实现结果缓存逻辑，避免重复API调用
+    // 目前暂时返回null，表示没有缓存
+    return null;
   }
 
   Future<void> _loadBaziData() async {

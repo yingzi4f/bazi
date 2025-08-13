@@ -11,10 +11,10 @@ class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key});
 
   @override
-  State<HistoryScreen> createState() => _HistoryScreenState();
+  State<HistoryScreen> createState() => HistoryScreenState();
 }
 
-class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateMixin {
+class HistoryScreenState extends State<HistoryScreen> with TickerProviderStateMixin, WidgetsBindingObserver {
   late TabController _tabController;
   List<SavedBaziCase> _savedCases = [];
   List<AnalysisHistory> _analysisHistory = [];
@@ -25,13 +25,23 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
+    WidgetsBinding.instance.addObserver(this);
     _loadHistory();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _tabController.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      // 应用恢复时刷新历史记录
+      _loadHistory();
+    }
   }
 
   Future<void> _loadHistory() async {
@@ -190,6 +200,26 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
     );
   }
 
+  Future<void> _refreshHistory() async {
+    await _loadHistory();
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('历史记录已刷新'),
+          duration: Duration(seconds: 1),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
+  /// 公开的刷新方法，供主界面调用
+  void refreshHistory() {
+    if (mounted) {
+      _loadHistory();
+    }
+  }
+
   void _goToSettings() {
     Navigator.push(
       context,
@@ -206,6 +236,11 @@ class _HistoryScreenState extends State<HistoryScreen> with TickerProviderStateM
         title: const Text('历史记录'),
         automaticallyImplyLeading: false,
         actions: [
+          IconButton(
+            onPressed: _refreshHistory,
+            icon: const Icon(Icons.refresh),
+            tooltip: '刷新历史记录',
+          ),
           IconButton(
             onPressed: _goToSettings,
             icon: const Icon(Icons.settings),
