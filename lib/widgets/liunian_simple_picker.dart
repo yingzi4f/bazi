@@ -79,6 +79,42 @@ class _LiunianSimplePickerState extends State<LiunianSimplePicker> {
     }
   }
 
+  /// 获取天干五行颜色
+  Color _getTianGanColor(String tianGan) {
+    final ganColors = {
+      '甲': AppColors.wood,
+      '乙': AppColors.wood,
+      '丙': AppColors.fire,
+      '丁': AppColors.fire,
+      '戊': AppColors.earth,
+      '己': AppColors.earth,
+      '庚': AppColors.metal,
+      '辛': AppColors.metal,
+      '壬': AppColors.water,
+      '癸': AppColors.water,
+    };
+    return ganColors[tianGan] ?? AppColors.textPrimary;
+  }
+
+  /// 获取地支五行颜色
+  Color _getDiZhiColor(String diZhi) {
+    final zhiColors = {
+      '寅': AppColors.wood,
+      '卯': AppColors.wood,
+      '巳': AppColors.fire,
+      '午': AppColors.fire,
+      '辰': AppColors.earth,
+      '戌': AppColors.earth,
+      '丑': AppColors.earth,
+      '未': AppColors.earth,
+      '申': AppColors.metal,
+      '酉': AppColors.metal,
+      '亥': AppColors.water,
+      '子': AppColors.water,
+    };
+    return zhiColors[diZhi] ?? AppColors.textPrimary;
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_liunianData.isEmpty) {
@@ -296,7 +332,7 @@ class _LiunianSimplePickerState extends State<LiunianSimplePicker> {
                                             ? Colors.white.withValues(
                                               alpha: 0.9,
                                             )
-                                            : AppColors.accent,
+                                            : _getTianGanColor(data.ganzhi[0]),
                                     borderRadius: BorderRadius.circular(2),
                                   ),
                                   child: Center(
@@ -307,7 +343,7 @@ class _LiunianSimplePickerState extends State<LiunianSimplePicker> {
                                         fontWeight: FontWeight.bold,
                                         color:
                                             isSelected
-                                                ? AppColors.primary
+                                                ? _getTianGanColor(data.ganzhi[0])
                                                 : Colors.white,
                                       ),
                                     ),
@@ -344,9 +380,7 @@ class _LiunianSimplePickerState extends State<LiunianSimplePicker> {
                                             ? Colors.white.withValues(
                                               alpha: 0.9,
                                             )
-                                            : AppColors.primary.withValues(
-                                              alpha: 0.8,
-                                            ),
+                                            : _getDiZhiColor(data.ganzhi[1]),
                                     borderRadius: BorderRadius.circular(2),
                                   ),
                                   child: Center(
@@ -357,7 +391,7 @@ class _LiunianSimplePickerState extends State<LiunianSimplePicker> {
                                         fontWeight: FontWeight.bold,
                                         color:
                                             isSelected
-                                                ? AppColors.primary
+                                                ? _getDiZhiColor(data.ganzhi[1])
                                                 : Colors.white,
                                       ),
                                     ),

@@ -8,6 +8,7 @@ import '../services/bazi_api_service.dart';
 import 'simple_settings_screen.dart';
 import '../widgets/save_case_dialog.dart';
 import '../widgets/liunian_simple_picker.dart';
+import '../widgets/dayun_horizontal_picker.dart';
 
 class ResultScreen extends StatefulWidget {
   const ResultScreen({super.key});
@@ -31,7 +32,6 @@ class _ResultScreenState extends State<ResultScreen> {
 
   // 展开/折叠状态
   bool _isBriefAnalysisExpanded = false;
-  bool _isDayunTableExpanded = false;
   bool _isDayunAnalysisExpanded = false;
 
   @override
@@ -493,8 +493,8 @@ class _ResultScreenState extends State<ResultScreen> {
           _buildBriefAnalysis(),
           const SizedBox(height: AppStyles.spacingL),
 
-          // 大运表格
-          _buildDayunTable(),
+          // 大运排盘
+          _buildDayunHorizontalPicker(),
           const SizedBox(height: AppStyles.spacingL),
 
           // 大运分析
@@ -887,97 +887,37 @@ class _ResultScreenState extends State<ResultScreen> {
     );
   }
 
-  Widget _buildDayunTable() {
-    final dayunData = _baziResult!.dayunData.take(12).toList(); // 显示前12步大运
-
-    return Container(
-      decoration: AppStyles.cardDecoration,
-      child: ExpansionTile(
-        initiallyExpanded: _isDayunTableExpanded,
-        onExpansionChanged: (expanded) {
-          setState(() {
-            _isDayunTableExpanded = expanded;
-          });
-        },
-        backgroundColor: Colors.transparent,
-        collapsedBackgroundColor: Colors.transparent,
-        title: Row(
+  Widget _buildDayunHorizontalPicker() {
+    if (_baziResult?.dayunData.isEmpty == true) {
+      return Container(
+        padding: const EdgeInsets.all(AppStyles.spacingL),
+        decoration: AppStyles.cardDecoration,
+        child: const Column(
           children: [
-            const Icon(Icons.table_chart, color: AppColors.primary),
-            const SizedBox(width: AppStyles.spacingS),
-            const Text(
-              '大运排盘',
+            Icon(Icons.error, size: 50, color: AppColors.textLight),
+            SizedBox(height: AppStyles.spacingM),
+            Text(
+              '需要先完成八字分析才能查看大运排盘',
               style: TextStyle(
-                color: AppColors.primary,
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const Spacer(),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-              decoration: BoxDecoration(
-                color: Colors.blue,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Text(
-                '传统计算',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 10,
-                  fontWeight: FontWeight.bold,
-                ),
+                color: AppColors.textSecondary,
+                fontSize: 14,
               ),
             ),
           ],
         ),
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(AppStyles.spacingM),
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: DataTable(
-                border: TableBorder.all(color: AppColors.border),
-                columns: const [
-                  DataColumn(label: Text('大运')),
-                  DataColumn(label: Text('年龄')),
-                  DataColumn(label: Text('天干')),
-                  DataColumn(label: Text('地支')),
-                ],
-                rows:
-                    dayunData
-                        .map(
-                          (dayun) => DataRow(
-                            cells: [
-                              DataCell(Text(dayun.pillar)),
-                              DataCell(Text(dayun.ageRange)),
-                              DataCell(
-                                Text(
-                                  dayun.tianGan,
-                                  style: TextStyle(
-                                    color: _getTianGanColor(dayun.tianGan),
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                              DataCell(
-                                Text(
-                                  dayun.diZhi,
-                                  style: TextStyle(
-                                    color: _getDiZhiColor(dayun.diZhi),
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        )
-                        .toList(),
-              ),
-            ),
-          ),
-        ],
-      ),
+      );
+    }
+
+    final dayunData = _baziResult!.dayunData.take(12).toList(); // 显示前12步大运
+    final dayMaster = _baziResult?.dayMaster ?? '';
+    
+    return DayunHorizontalPicker(
+      dayunData: dayunData,
+      dayMaster: dayMaster,
+      onDayunChanged: (dayunData) {
+        // 可以在这里处理大运变化事件
+        print('选择的大运：${dayunData.pillar} ${dayunData.ageRange}');
+      },
     );
   }
 
