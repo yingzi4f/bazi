@@ -24,7 +24,7 @@ class _ResultScreenState extends State<ResultScreen> {
   List<String> _dayunAnalyses = [];
   bool _isAnalyzing = false;
   bool _isUsingRealApi = false;
-  
+
   // 存储所有AI分析结果用于保存
   final Map<String, String> _aiAnalysisResults = {};
 
@@ -125,7 +125,9 @@ class _ResultScreenState extends State<ResultScreen> {
       );
 
       print('=== API八字计算结果 ===');
-      print('八字: ${baziData.yearPillar.pillar} ${baziData.monthPillar.pillar} ${baziData.dayPillar.pillar} ${baziData.hourPillar.pillar}');
+      print(
+        '八字: ${baziData.yearPillar.pillar} ${baziData.monthPillar.pillar} ${baziData.dayPillar.pillar} ${baziData.hourPillar.pillar}',
+      );
       print('日主: ${apiResponse.dayMaster}');
       print('阴历日期: ${apiResponse.lunarDate}');
       print('大运数量: ${dayunData.length}');
@@ -136,7 +138,6 @@ class _ResultScreenState extends State<ResultScreen> {
 
       // 开始AI分析
       _startAIAnalysis(apiResponse);
-
     } catch (e) {
       print('加载八字数据错误: $e');
       setState(() {
@@ -160,7 +161,9 @@ class _ResultScreenState extends State<ResultScreen> {
       final offlineMode = settings['offlineMode'] as bool? ?? false;
 
       print('=== API服务调试信息 ===');
-      print('API密钥: ${apiKey != null ? '${apiKey.substring(0, 8)}...' : 'null'}');
+      print(
+        'API密钥: ${apiKey != null ? '${apiKey.substring(0, 8)}...' : 'null'}',
+      );
       print('离线模式: $offlineMode');
       print('API密钥长度: ${apiKey?.length ?? 0}');
       print('API密钥是否为空: ${apiKey?.trim().isEmpty ?? true}');
@@ -184,7 +187,6 @@ class _ResultScreenState extends State<ResultScreen> {
       if (dayunAnalysis.isNotEmpty) {
         _aiAnalysisResults['dayun_analysis'] = dayunAnalysis;
       }
-
     } catch (e) {
       print('AI分析错误: $e');
 
@@ -192,20 +194,25 @@ class _ResultScreenState extends State<ResultScreen> {
       String errorMessage = 'AI分析失败';
       final errorStr = e.toString();
 
-      if (errorStr.contains('TimeoutException') || errorStr.contains('timeout')) {
+      if (errorStr.contains('TimeoutException') ||
+          errorStr.contains('timeout')) {
         errorMessage = 'AI分析超时，请稍后重试';
-      } else if (errorStr.contains('SocketException') || errorStr.contains('Connection refused')) {
+      } else if (errorStr.contains('SocketException') ||
+          errorStr.contains('Connection refused')) {
         errorMessage = 'AI分析网络连接失败，请检查网络或使用科学上网工具';
-      } else if (errorStr.contains('401') || errorStr.contains('Invalid API key')) {
+      } else if (errorStr.contains('401') ||
+          errorStr.contains('Invalid API key')) {
         errorMessage = 'API密钥无效，请在设置中检查API密钥';
       } else if (errorStr.contains('403')) {
         errorMessage = 'API密钥权限不足或已过期';
       } else if (errorStr.contains('429')) {
         errorMessage = 'API调用频率超限，请稍后重试';
-      } else if (errorStr.contains('CORS') || errorStr.contains('ClientException')) {
+      } else if (errorStr.contains('CORS') ||
+          errorStr.contains('ClientException')) {
         errorMessage = 'AI分析受浏览器安全限制，建议使用移动端应用';
       } else {
-        errorMessage = 'AI分析失败：${errorStr.length > 100 ? errorStr.substring(0, 100) + '...' : errorStr}';
+        errorMessage =
+            'AI分析失败：${errorStr.length > 100 ? errorStr.substring(0, 100) + '...' : errorStr}';
       }
 
       _briefAnalysis = errorMessage;
@@ -224,33 +231,34 @@ class _ResultScreenState extends State<ResultScreen> {
     // 显示确认对话框
     final shouldRefresh = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppStyles.radiusM),
-        ),
-        title: Row(
-          children: [
-            Icon(Icons.refresh, color: AppColors.primary),
-            const SizedBox(width: AppStyles.spacingS),
-            const Text('更新AI分析'),
-          ],
-        ),
-        content: const Text(
-          '确定要重新获取AI分析结果吗？\n\n这将重新调用DeepSeek API获取最新的八字简评和大运分析。',
-          style: AppStyles.bodyMedium,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('取消'),
+      builder:
+          (context) => AlertDialog(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppStyles.radiusM),
+            ),
+            title: Row(
+              children: [
+                Icon(Icons.refresh, color: AppColors.primary),
+                const SizedBox(width: AppStyles.spacingS),
+                const Text('更新AI分析'),
+              ],
+            ),
+            content: const Text(
+              '确定要重新获取AI分析结果吗？\n\n这将重新调用DeepSeek API获取最新的八字简评和大运分析。',
+              style: AppStyles.bodyMedium,
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: const Text('取消'),
+              ),
+              ElevatedButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                style: AppStyles.primaryButtonStyle,
+                child: const Text('确定更新'),
+              ),
+            ],
           ),
-          ElevatedButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            style: AppStyles.primaryButtonStyle,
-            child: const Text('确定更新'),
-          ),
-        ],
-      ),
     );
 
     if (shouldRefresh != true || !mounted) return;
@@ -266,7 +274,7 @@ class _ResultScreenState extends State<ResultScreen> {
       final isMale = _baziInfo!.gender == 'male';
 
       print('开始重新调用八字API...');
-      
+
       // 重新调用API获取八字数据
       final apiResponse = await BaziApiService.calculateBazi(
         birthDate: birthDate,
@@ -316,15 +324,9 @@ class _ResultScreenState extends State<ResultScreen> {
           SnackBar(
             content: Row(
               children: [
-                Icon(
-                  Icons.check_circle,
-                  color: Colors.white,
-                  size: 20,
-                ),
+                Icon(Icons.check_circle, color: Colors.white, size: 20),
                 const SizedBox(width: AppStyles.spacingS),
-                Text(
-                  _isUsingRealApi ? 'AI分析更新成功！' : '模拟数据更新成功！',
-                ),
+                Text(_isUsingRealApi ? 'AI分析更新成功！' : '模拟数据更新成功！'),
               ],
             ),
             backgroundColor: Colors.green,
@@ -335,7 +337,6 @@ class _ResultScreenState extends State<ResultScreen> {
           ),
         );
       }
-
     } catch (e) {
       print('更新AI分析错误: $e');
 
@@ -347,18 +348,22 @@ class _ResultScreenState extends State<ResultScreen> {
       String errorMessage = 'AI分析更新失败';
       final errorStr = e.toString();
 
-      if (errorStr.contains('TimeoutException') || errorStr.contains('timeout')) {
+      if (errorStr.contains('TimeoutException') ||
+          errorStr.contains('timeout')) {
         errorMessage = 'AI分析更新超时，请检查网络后重试';
-      } else if (errorStr.contains('SocketException') || errorStr.contains('Connection refused')) {
+      } else if (errorStr.contains('SocketException') ||
+          errorStr.contains('Connection refused')) {
         errorMessage = 'AI分析更新网络连接失败，请检查网络设置';
-      } else if (errorStr.contains('401') || errorStr.contains('Invalid API key')) {
+      } else if (errorStr.contains('401') ||
+          errorStr.contains('Invalid API key')) {
         errorMessage = 'API密钥无效，请在设置中检查API密钥';
       } else if (errorStr.contains('403')) {
         errorMessage = 'API密钥权限不足或已过期';
       } else if (errorStr.contains('429')) {
         errorMessage = 'API调用频率超限，请稍后重试';
       } else {
-        errorMessage = 'AI分析更新失败：${errorStr.length > 50 ? errorStr.substring(0, 50) + '...' : errorStr}';
+        errorMessage =
+            'AI分析更新失败：${errorStr.length > 50 ? errorStr.substring(0, 50) + '...' : errorStr}';
       }
 
       if (mounted) {
@@ -366,15 +371,9 @@ class _ResultScreenState extends State<ResultScreen> {
           SnackBar(
             content: Row(
               children: [
-                Icon(
-                  Icons.error,
-                  color: Colors.white,
-                  size: 20,
-                ),
+                Icon(Icons.error, color: Colors.white, size: 20),
                 const SizedBox(width: AppStyles.spacingS),
-                Expanded(
-                  child: Text(errorMessage),
-                ),
+                Expanded(child: Text(errorMessage)),
               ],
             ),
             backgroundColor: Colors.red,
@@ -411,18 +410,20 @@ class _ResultScreenState extends State<ResultScreen> {
               try {
                 print('🔧 开始导航到设置页面');
                 Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) {
-                      print('🔧 正在构建设置页面');
-                      return const SimpleSettingsScreen();
-                    },
-                  ),
-                ).then((value) {
-                  print('🔧 设置页面返回: $value');
-                }).catchError((error) {
-                  print('🔧 导航错误: $error');
-                });
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) {
+                          print('🔧 正在构建设置页面');
+                          return const SimpleSettingsScreen();
+                        },
+                      ),
+                    )
+                    .then((value) {
+                      print('🔧 设置页面返回: $value');
+                    })
+                    .catchError((error) {
+                      print('🔧 导航错误: $error');
+                    });
               } catch (e) {
                 print('🔧 设置按钮点击错误: $e');
               }
@@ -432,9 +433,7 @@ class _ResultScreenState extends State<ResultScreen> {
         ],
       ),
       body: Container(
-        decoration: const BoxDecoration(
-          gradient: AppStyles.backgroundGradient,
-        ),
+        decoration: const BoxDecoration(gradient: AppStyles.backgroundGradient),
         child: _buildBody(),
       ),
     );
@@ -459,11 +458,7 @@ class _ResultScreenState extends State<ResultScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.error_outline,
-              size: 64,
-              color: Colors.red[400],
-            ),
+            Icon(Icons.error_outline, size: 64, color: Colors.red[400]),
             const SizedBox(height: AppStyles.spacingM),
             Text(
               _errorMessage!,
@@ -471,19 +466,14 @@ class _ResultScreenState extends State<ResultScreen> {
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: AppStyles.spacingL),
-            ElevatedButton(
-              onPressed: _loadBaziData,
-              child: const Text('重试'),
-            ),
+            ElevatedButton(onPressed: _loadBaziData, child: const Text('重试')),
           ],
         ),
       );
     }
 
     if (_baziResult == null) {
-      return const Center(
-        child: Text('未找到八字数据', style: AppStyles.bodyLarge),
-      );
+      return const Center(child: Text('未找到八字数据', style: AppStyles.bodyLarge));
     }
 
     return SingleChildScrollView(
@@ -494,27 +484,27 @@ class _ResultScreenState extends State<ResultScreen> {
           // 阴历日期显示
           _buildLunarDateHeader(),
           const SizedBox(height: AppStyles.spacingL),
-          
+
           // 完整八字表格（包含主星、天干、地支、藏干、副星）
           _buildCompleteBaziTable(),
           const SizedBox(height: AppStyles.spacingL),
-          
+
           // 八字简评
           _buildBriefAnalysis(),
           const SizedBox(height: AppStyles.spacingL),
-          
+
           // 大运表格
           _buildDayunTable(),
           const SizedBox(height: AppStyles.spacingL),
-          
+
           // 大运分析
           _buildDayunAnalysis(),
           const SizedBox(height: AppStyles.spacingL),
-          
+
           // 流年表格
           _buildLiuNianTable(),
           const SizedBox(height: AppStyles.spacingL),
-          
+
           // 保存案例按钮
           _buildSaveButton(),
         ],
@@ -586,7 +576,9 @@ class _ResultScreenState extends State<ResultScreen> {
             children: [
               // 表头行
               TableRow(
-                decoration: const BoxDecoration(color: AppColors.backgroundLight),
+                decoration: const BoxDecoration(
+                  color: AppColors.backgroundLight,
+                ),
                 children: [
                   Container(
                     padding: const EdgeInsets.all(AppStyles.spacingS),
@@ -596,8 +588,8 @@ class _ResultScreenState extends State<ResultScreen> {
                       style: TextStyle(fontWeight: FontWeight.bold),
                     ),
                   ),
-                  ...columnLabels.map((label) =>
-                    Container(
+                  ...columnLabels.map(
+                    (label) => Container(
                       padding: const EdgeInsets.all(AppStyles.spacingS),
                       child: Text(
                         label,
@@ -619,8 +611,8 @@ class _ResultScreenState extends State<ResultScreen> {
                       style: TextStyle(fontWeight: FontWeight.bold),
                     ),
                   ),
-                  ...pillars.map((pillar) =>
-                    Container(
+                  ...pillars.map(
+                    (pillar) => Container(
                       padding: const EdgeInsets.all(AppStyles.spacingS),
                       child: Text(
                         pillar.displayMainStar,
@@ -646,8 +638,8 @@ class _ResultScreenState extends State<ResultScreen> {
                       style: TextStyle(fontWeight: FontWeight.bold),
                     ),
                   ),
-                  ...pillars.map((pillar) => 
-                    Container(
+                  ...pillars.map(
+                    (pillar) => Container(
                       padding: const EdgeInsets.all(AppStyles.spacingS),
                       child: Text(
                         pillar.tianGan,
@@ -673,8 +665,8 @@ class _ResultScreenState extends State<ResultScreen> {
                       style: TextStyle(fontWeight: FontWeight.bold),
                     ),
                   ),
-                  ...pillars.map((pillar) => 
-                    Container(
+                  ...pillars.map(
+                    (pillar) => Container(
                       padding: const EdgeInsets.all(AppStyles.spacingS),
                       child: Text(
                         pillar.diZhi,
@@ -700,23 +692,28 @@ class _ResultScreenState extends State<ResultScreen> {
                       style: TextStyle(fontWeight: FontWeight.bold),
                     ),
                   ),
-                  ...pillars.map((pillar) => 
-                    Container(
+                  ...pillars.map(
+                    (pillar) => Container(
                       padding: const EdgeInsets.all(AppStyles.spacingS),
                       child: Column(
-                        children: pillar.hiddenStems.map((stem) => 
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 1),
-                            child: Text(
-                              stem,
-                              style: TextStyle(
-                                color: _getTianGanColor(stem),
-                                fontSize: 12,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ),
-                        ).toList(),
+                        children:
+                            pillar.hiddenStems
+                                .map(
+                                  (stem) => Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 1,
+                                    ),
+                                    child: Text(
+                                      stem,
+                                      style: TextStyle(
+                                        color: _getTianGanColor(stem),
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ),
+                                )
+                                .toList(),
                       ),
                     ),
                   ),
@@ -733,22 +730,27 @@ class _ResultScreenState extends State<ResultScreen> {
                       style: TextStyle(fontWeight: FontWeight.bold),
                     ),
                   ),
-                  ...pillars.map((pillar) => 
-                    Container(
+                  ...pillars.map(
+                    (pillar) => Container(
                       padding: const EdgeInsets.all(AppStyles.spacingS),
                       child: Column(
-                        children: pillar.displayHiddenStars.map((star) => 
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 1),
-                            child: Text(
-                              star,
-                              style: const TextStyle(
-                                fontSize: 10,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          ),
-                        ).toList(),
+                        children:
+                            pillar.displayHiddenStars
+                                .map(
+                                  (star) => Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 1,
+                                    ),
+                                    child: Text(
+                                      star,
+                                      style: const TextStyle(
+                                        fontSize: 10,
+                                        color: AppColors.textSecondary,
+                                      ),
+                                    ),
+                                  ),
+                                )
+                                .toList(),
                       ),
                     ),
                   ),
@@ -806,62 +808,79 @@ class _ResultScreenState extends State<ResultScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.all(AppStyles.spacingM),
-            child: _isAnalyzing
-                ? const Row(
-                    children: [
-                      SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                      SizedBox(width: AppStyles.spacingS),
-                      Text('AI正在分析中...'),
-                    ],
-                  )
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // API状态提示
-                      if (_briefAnalysis.isNotEmpty)
-                        Container(
-                          margin: const EdgeInsets.only(bottom: AppStyles.spacingM),
-                          padding: const EdgeInsets.all(AppStyles.spacingM),
-                          decoration: BoxDecoration(
-                            color: _isUsingRealApi
-                                ? Colors.green.withValues(alpha: 0.1)
-                                : Colors.orange.withValues(alpha: 0.1),
-                            border: Border.all(
-                              color: _isUsingRealApi ? Colors.green : Colors.orange
+            child:
+                _isAnalyzing
+                    ? const Row(
+                      children: [
+                        SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                        SizedBox(width: AppStyles.spacingS),
+                        Text('AI正在分析中...'),
+                      ],
+                    )
+                    : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // API状态提示
+                        if (_briefAnalysis.isNotEmpty)
+                          Container(
+                            margin: const EdgeInsets.only(
+                              bottom: AppStyles.spacingM,
                             ),
-                            borderRadius: BorderRadius.circular(AppStyles.radiusS),
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                _isUsingRealApi ? Icons.check_circle : Icons.info,
-                                color: _isUsingRealApi ? Colors.green : Colors.orange,
-                                size: 20,
-                              ),
-                              const SizedBox(width: AppStyles.spacingS),
-                              Expanded(
-                                child: Text(
+                            padding: const EdgeInsets.all(AppStyles.spacingM),
+                            decoration: BoxDecoration(
+                              color:
                                   _isUsingRealApi
-                                      ? '✅ 正在使用DeepSeek AI进行真实分析'
-                                      : '⚠️ 当前显示的是模拟数据。要获得真实的AI分析，请在设置中配置DeepSeek API密钥。',
-                                  style: AppStyles.bodySmall.copyWith(
-                                    color: _isUsingRealApi ? Colors.green[800] : Colors.orange[800]
+                                      ? Colors.green.withValues(alpha: 0.1)
+                                      : Colors.orange.withValues(alpha: 0.1),
+                              border: Border.all(
+                                color:
+                                    _isUsingRealApi
+                                        ? Colors.green
+                                        : Colors.orange,
+                              ),
+                              borderRadius: BorderRadius.circular(
+                                AppStyles.radiusS,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  _isUsingRealApi
+                                      ? Icons.check_circle
+                                      : Icons.info,
+                                  color:
+                                      _isUsingRealApi
+                                          ? Colors.green
+                                          : Colors.orange,
+                                  size: 20,
+                                ),
+                                const SizedBox(width: AppStyles.spacingS),
+                                Expanded(
+                                  child: Text(
+                                    _isUsingRealApi
+                                        ? '✅ 正在使用DeepSeek AI进行真实分析'
+                                        : '⚠️ 当前显示的是模拟数据。要获得真实的AI分析，请在设置中配置DeepSeek API密钥。',
+                                    style: AppStyles.bodySmall.copyWith(
+                                      color:
+                                          _isUsingRealApi
+                                              ? Colors.green[800]
+                                              : Colors.orange[800],
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
+                        Text(
+                          _briefAnalysis.isEmpty ? '暂无分析内容' : _briefAnalysis,
+                          style: AppStyles.bodyMedium,
                         ),
-                      Text(
-                        _briefAnalysis.isEmpty ? '暂无分析内容' : _briefAnalysis,
-                        style: AppStyles.bodyMedium,
-                      ),
-                    ],
-                  ),
+                      ],
+                    ),
           ),
         ],
       ),
@@ -925,26 +944,35 @@ class _ResultScreenState extends State<ResultScreen> {
                   DataColumn(label: Text('天干')),
                   DataColumn(label: Text('地支')),
                 ],
-                rows: dayunData.map((dayun) => DataRow(
-                  cells: [
-                    DataCell(Text(dayun.pillar)),
-                    DataCell(Text(dayun.ageRange)),
-                    DataCell(Text(
-                      dayun.tianGan,
-                      style: TextStyle(
-                        color: _getTianGanColor(dayun.tianGan),
-                        fontWeight: FontWeight.bold,
-                      ),
-                    )),
-                    DataCell(Text(
-                      dayun.diZhi,
-                      style: TextStyle(
-                        color: _getDiZhiColor(dayun.diZhi),
-                        fontWeight: FontWeight.bold,
-                      ),
-                    )),
-                  ],
-                )).toList(),
+                rows:
+                    dayunData
+                        .map(
+                          (dayun) => DataRow(
+                            cells: [
+                              DataCell(Text(dayun.pillar)),
+                              DataCell(Text(dayun.ageRange)),
+                              DataCell(
+                                Text(
+                                  dayun.tianGan,
+                                  style: TextStyle(
+                                    color: _getTianGanColor(dayun.tianGan),
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                              DataCell(
+                                Text(
+                                  dayun.diZhi,
+                                  style: TextStyle(
+                                    color: _getDiZhiColor(dayun.diZhi),
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                        .toList(),
               ),
             ),
           ),
@@ -1020,7 +1048,7 @@ class _ResultScreenState extends State<ResultScreen> {
               final index = entry.key;
               final analysis = entry.value;
               final dayun = _baziResult!.dayunData[index];
-              
+
               return ExpansionTile(
                 title: Text('${dayun.pillar} (${dayun.ageRange})'),
                 children: [
@@ -1042,12 +1070,7 @@ class _ResultScreenState extends State<ResultScreen> {
     final liuNianData = List.generate(10, (index) {
       final year = currentYear + index;
       final ganzhi = _calculateYearGanZhi(year);
-      return LiuNianData(
-        year: year,
-        ganzhi: ganzhi,
-        wuxing: '',
-        shishen: '',
-      );
+      return LiuNianData(year: year, ganzhi: ganzhi, wuxing: '', shishen: '');
     });
 
     return Container(
@@ -1102,12 +1125,17 @@ class _ResultScreenState extends State<ResultScreen> {
                   DataColumn(label: Text('年份')),
                   DataColumn(label: Text('干支')),
                 ],
-                rows: liuNianData.map((liunian) => DataRow(
-                  cells: [
-                    DataCell(Text(liunian.year.toString())),
-                    DataCell(Text(liunian.ganzhi)),
-                  ],
-                )).toList(),
+                rows:
+                    liuNianData
+                        .map(
+                          (liunian) => DataRow(
+                            cells: [
+                              DataCell(Text(liunian.year.toString())),
+                              DataCell(Text(liunian.ganzhi)),
+                            ],
+                          ),
+                        )
+                        .toList(),
               ),
             ),
           ),
@@ -1131,10 +1159,7 @@ class _ResultScreenState extends State<ResultScreen> {
         ),
         child: const Text(
           '保存案例',
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-          ),
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
         ),
       ),
     );
@@ -1142,22 +1167,34 @@ class _ResultScreenState extends State<ResultScreen> {
 
   Color _getTianGanColor(String tianGan) {
     final ganColors = {
-      '甲': AppColors.wood, '乙': AppColors.wood,
-      '丙': AppColors.fire, '丁': AppColors.fire,
-      '戊': AppColors.earth, '己': AppColors.earth,
-      '庚': AppColors.metal, '辛': AppColors.metal,
-      '壬': AppColors.water, '癸': AppColors.water,
+      '甲': AppColors.wood,
+      '乙': AppColors.wood,
+      '丙': AppColors.fire,
+      '丁': AppColors.fire,
+      '戊': AppColors.earth,
+      '己': AppColors.earth,
+      '庚': AppColors.metal,
+      '辛': AppColors.metal,
+      '壬': AppColors.water,
+      '癸': AppColors.water,
     };
     return ganColors[tianGan] ?? AppColors.textPrimary;
   }
 
   Color _getDiZhiColor(String diZhi) {
     final zhiColors = {
-      '寅': AppColors.wood, '卯': AppColors.wood,
-      '巳': AppColors.fire, '午': AppColors.fire,
-      '辰': AppColors.earth, '戌': AppColors.earth, '丑': AppColors.earth, '未': AppColors.earth,
-      '申': AppColors.metal, '酉': AppColors.metal,
-      '亥': AppColors.water, '子': AppColors.water,
+      '寅': AppColors.wood,
+      '卯': AppColors.wood,
+      '巳': AppColors.fire,
+      '午': AppColors.fire,
+      '辰': AppColors.earth,
+      '戌': AppColors.earth,
+      '丑': AppColors.earth,
+      '未': AppColors.earth,
+      '申': AppColors.metal,
+      '酉': AppColors.metal,
+      '亥': AppColors.water,
+      '子': AppColors.water,
     };
     return zhiColors[diZhi] ?? AppColors.textPrimary;
   }
@@ -1166,12 +1203,12 @@ class _ResultScreenState extends State<ResultScreen> {
     // 正确的天干地支顺序
     const tianGan = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'];
     const diZhi = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
-    
+
     // 使用正确的计算公式：(年份 - 3) % 10 和 (年份 - 3) % 12
     // 这是因为公元4年是甲子年，所以公元3年对应甲子的前一年癸亥
     final ganIndex = (year - 4) % 10;
     final zhiIndex = (year - 4) % 12;
-    
+
     return '${tianGan[ganIndex]}${diZhi[zhiIndex]}';
   }
 
@@ -1181,11 +1218,13 @@ class _ResultScreenState extends State<ResultScreen> {
 
     final result = await showDialog<bool>(
       context: context,
-      builder: (context) => SaveCaseDialog(
-        baziInfo: _baziInfo!,
-        baziResult: _baziResult,
-        aiAnalysisResults: _aiAnalysisResults.isEmpty ? null : _aiAnalysisResults,
-      ),
+      builder:
+          (context) => SaveCaseDialog(
+            baziInfo: _baziInfo!,
+            baziResult: _baziResult,
+            aiAnalysisResults:
+                _aiAnalysisResults.isEmpty ? null : _aiAnalysisResults,
+          ),
     );
 
     // 如果保存成功，可以在这里做额外的处理

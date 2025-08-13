@@ -4,7 +4,8 @@
       "Bash(flutter:*)",
       "Bash(mkdir:*)",
       "Bash(grep:*)",
-      "Bash(dart format:*)"
+      "Bash(dart format:*)",
+      "Bash(cp:*)"
     ],
     "deny": [],
     "ask": []

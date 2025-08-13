@@ -102,6 +102,12 @@ AnalysisHistory _$AnalysisHistoryFromJson(Map<String, dynamic> json) =>
       customCareer: json['customCareer'] as String?,
       functionName: json['functionName'] as String?,
       createTime: json['createTime'] as String,
+      baziInfo:
+          json['baziInfo'] == null
+              ? null
+              : BaziInfo.fromJson(json['baziInfo'] as Map<String, dynamic>),
+      userNote: json['userNote'] as String?,
+      title: json['title'] as String?,
     );
 
 Map<String, dynamic> _$AnalysisHistoryToJson(AnalysisHistory instance) =>
@@ -113,6 +119,9 @@ Map<String, dynamic> _$AnalysisHistoryToJson(AnalysisHistory instance) =>
       'customCareer': instance.customCareer,
       'functionName': instance.functionName,
       'createTime': instance.createTime,
+      'baziInfo': instance.baziInfo,
+      'userNote': instance.userNote,
+      'title': instance.title,
     };
 
 SavedBaziCase _$SavedBaziCaseFromJson(Map<String, dynamic> json) =>

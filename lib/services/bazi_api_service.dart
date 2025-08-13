@@ -7,7 +7,7 @@ class BaziApiService {
   static const String _baseUrl = 'https://bzapi2.iwzbz.com/getbasebz7.php';
 
   /// 通过API获取八字信息
-  /// 
+  ///
   /// [birthDate] 出生日期
   /// [birthTime] 出生时间，格式为 "HH:MM"
   /// [isMale] 是否为男性，true为男性(s=1)，false为女性(s=0)
@@ -18,23 +18,24 @@ class BaziApiService {
   }) async {
     try {
       // 构建API URL
-      final dateStr = '${birthDate.year.toString().padLeft(4, '0')}-'
-                     '${birthDate.month.toString().padLeft(2, '0')}-'
-                     '${birthDate.day.toString().padLeft(2, '0')}';
-      
+      final dateStr =
+          '${birthDate.year.toString().padLeft(4, '0')}-'
+          '${birthDate.month.toString().padLeft(2, '0')}-'
+          '${birthDate.day.toString().padLeft(2, '0')}';
+
       final sexParam = isMale ? '1' : '0';
       final url = '$_baseUrl?d=$dateStr%20$birthTime&s=$sexParam';
-      
+
       print('调用八字API: $url');
-      
+
       // 发送请求
       final response = await http.get(Uri.parse(url));
-      
+
       if (response.statusCode == 200) {
         // 解码JSON响应
         final jsonData = json.decode(response.body);
         print('API响应: $jsonData');
-        
+
         return BaziApiResponse.fromJson(jsonData);
       } else {
         throw Exception('API请求失败: ${response.statusCode}');
@@ -73,12 +74,16 @@ class BaziApiResponse {
       sex: json['sex'] ?? 1,
       bz: Map<String, String>.from(json['bz'] ?? {}),
       ss: List<String>.from(json['ss'] ?? []),
-      cg: (json['cg'] as List<dynamic>?)
-          ?.map((item) => List<String>.from(item))
-          .toList() ?? [],
-      cgss: (json['cgss'] as List<dynamic>?)
-          ?.map((item) => List<String>.from(item))
-          .toList() ?? [],
+      cg:
+          (json['cg'] as List<dynamic>?)
+              ?.map((item) => List<String>.from(item))
+              .toList() ??
+          [],
+      cgss:
+          (json['cgss'] as List<dynamic>?)
+              ?.map((item) => List<String>.from(item))
+              .toList() ??
+          [],
       dayun: List<String>.from(json['dayun'] ?? []),
       qiyunsui: json['qiyunsui'] ?? 1,
       lunarDate: json['bz']?['8'] ?? '',
@@ -101,7 +106,12 @@ class BaziApiResponse {
   String get dayMaster => bz['4'] ?? '';
 
   /// 获取四柱数组
-  List<String> get fourPillars => [yearPillar, monthPillar, dayPillar, hourPillar];
+  List<String> get fourPillars => [
+    yearPillar,
+    monthPillar,
+    dayPillar,
+    hourPillar,
+  ];
 
   /// 获取天干数组
   List<String> get tianGan => [
@@ -172,7 +182,7 @@ class BaziApiResponse {
       final pillar = entry.value;
       final startAge = qiyunsui + (index * 10);
       final endAge = startAge + 9;
-      
+
       return DayunData(
         pillar: pillar,
         startAge: startAge,

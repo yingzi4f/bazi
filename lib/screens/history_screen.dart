@@ -14,7 +14,8 @@ class HistoryScreen extends StatefulWidget {
   State<HistoryScreen> createState() => HistoryScreenState();
 }
 
-class HistoryScreenState extends State<HistoryScreen> with TickerProviderStateMixin, WidgetsBindingObserver {
+class HistoryScreenState extends State<HistoryScreen>
+    with TickerProviderStateMixin, WidgetsBindingObserver {
   late TabController _tabController;
   List<SavedBaziCase> _savedCases = [];
   List<AnalysisHistory> _analysisHistory = [];
@@ -47,7 +48,7 @@ class HistoryScreenState extends State<HistoryScreen> with TickerProviderStateMi
   Future<void> _loadHistory() async {
     final savedCases = await StorageService.getSavedBaziCases();
     final analysisHistory = await StorageService.getAnalysisHistory();
-    
+
     setState(() {
       _savedCases = savedCases;
       _analysisHistory = analysisHistory;
@@ -113,9 +114,7 @@ class HistoryScreenState extends State<HistoryScreen> with TickerProviderStateMi
     if (mounted) {
       Navigator.push(
         context,
-        MaterialPageRoute(
-          builder: (context) => const ResultScreen(),
-        ),
+        MaterialPageRoute(builder: (context) => const ResultScreen()),
       );
     }
   }
@@ -123,20 +122,21 @@ class HistoryScreenState extends State<HistoryScreen> with TickerProviderStateMi
   Future<void> _deleteBaziItem(int index) async {
     final result = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('确认删除'),
-        content: const Text('确定要删除这条记录吗？'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('取消'),
+      builder:
+          (context) => AlertDialog(
+            title: const Text('确认删除'),
+            content: const Text('确定要删除这条记录吗？'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: const Text('取消'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                child: const Text('删除'),
+              ),
+            ],
           ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('删除'),
-          ),
-        ],
-      ),
     );
 
     if (result == true) {
@@ -144,7 +144,7 @@ class HistoryScreenState extends State<HistoryScreen> with TickerProviderStateMi
       await StorageService.deleteBaziCase(caseToDelete.id);
       _expandedBaziItems.remove(index);
       await _loadHistory();
-      
+
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -159,27 +159,28 @@ class HistoryScreenState extends State<HistoryScreen> with TickerProviderStateMi
   Future<void> _deleteAnalysisItem(int index) async {
     final result = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('确认删除'),
-        content: const Text('确定要删除这条记录吗？'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('取消'),
+      builder:
+          (context) => AlertDialog(
+            title: const Text('确认删除'),
+            content: const Text('确定要删除这条记录吗？'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: const Text('取消'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                child: const Text('删除'),
+              ),
+            ],
           ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('删除'),
-          ),
-        ],
-      ),
     );
 
     if (result == true) {
       await StorageService.deleteAnalysisHistory(index);
       _expandedAnalysisItems.remove(index);
       await _loadHistory();
-      
+
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -223,9 +224,7 @@ class HistoryScreenState extends State<HistoryScreen> with TickerProviderStateMi
   void _goToSettings() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => const SettingsScreen(),
-      ),
+      MaterialPageRoute(builder: (context) => const SettingsScreen()),
     );
   }
 
@@ -251,20 +250,14 @@ class HistoryScreenState extends State<HistoryScreen> with TickerProviderStateMi
           labelColor: Colors.white,
           unselectedLabelColor: Colors.white70,
           indicatorColor: Colors.white,
-          tabs: const [
-            Tab(text: '八字案例'),
-            Tab(text: '分析记录'),
-          ],
+          tabs: const [Tab(text: '八字案例'), Tab(text: '分析记录')],
         ),
       ),
       body: Container(
         color: AppColors.background,
         child: TabBarView(
           controller: _tabController,
-          children: [
-            _buildBaziHistoryTab(),
-            _buildAnalysisHistoryTab(),
-          ],
+          children: [_buildBaziHistoryTab(), _buildAnalysisHistoryTab()],
         ),
       ),
     );
@@ -276,24 +269,14 @@ class HistoryScreenState extends State<HistoryScreen> with TickerProviderStateMi
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.history_outlined,
-              size: 80,
-              color: AppColors.textLight,
-            ),
+            Icon(Icons.history_outlined, size: 80, color: AppColors.textLight),
             SizedBox(height: AppStyles.spacingL),
             Text(
               '暂无八字案例',
-              style: TextStyle(
-                fontSize: 18,
-                color: AppColors.textLight,
-              ),
+              style: TextStyle(fontSize: 18, color: AppColors.textLight),
             ),
             SizedBox(height: AppStyles.spacingS),
-            Text(
-              '去录入八字信息开始分析吧',
-              style: AppStyles.bodyMedium,
-            ),
+            Text('去录入八字信息开始分析吧', style: AppStyles.bodyMedium),
           ],
         ),
       );
@@ -322,7 +305,9 @@ class HistoryScreenState extends State<HistoryScreen> with TickerProviderStateMi
                   style: AppStyles.bodySmall,
                 ),
                 trailing: Icon(
-                  isExpanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
+                  isExpanded
+                      ? Icons.keyboard_arrow_up
+                      : Icons.keyboard_arrow_down,
                   color: AppColors.textLight,
                 ),
                 onTap: () => _toggleBaziItem(index),
@@ -337,8 +322,12 @@ class HistoryScreenState extends State<HistoryScreen> with TickerProviderStateMi
                       _buildInfoRow('姓名', baziInfo.name ?? '未设置'),
                       _buildInfoRow('出生日期', baziInfo.birthDate),
                       _buildInfoRow('出生时间', baziInfo.birthTime),
-                      _buildInfoRow('性别', baziInfo.gender == 'male' ? '男' : '女'),
-                      if (savedCase.aiAnalysisResults != null && savedCase.aiAnalysisResults!.isNotEmpty) ...[
+                      _buildInfoRow(
+                        '性别',
+                        baziInfo.gender == 'male' ? '男' : '女',
+                      ),
+                      if (savedCase.aiAnalysisResults != null &&
+                          savedCase.aiAnalysisResults!.isNotEmpty) ...[
                         const SizedBox(height: AppStyles.spacingM),
                         const Text(
                           'AI分析结果：',
@@ -348,9 +337,11 @@ class HistoryScreenState extends State<HistoryScreen> with TickerProviderStateMi
                           ),
                         ),
                         const SizedBox(height: AppStyles.spacingS),
-                        ...savedCase.aiAnalysisResults!.entries.map((entry) => 
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: AppStyles.spacingS),
+                        ...savedCase.aiAnalysisResults!.entries.map(
+                          (entry) => Padding(
+                            padding: const EdgeInsets.only(
+                              bottom: AppStyles.spacingS,
+                            ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -362,16 +353,14 @@ class HistoryScreenState extends State<HistoryScreen> with TickerProviderStateMi
                                   ),
                                 ),
                                 const SizedBox(height: AppStyles.spacingXS),
-                                Text(
-                                  entry.value,
-                                  style: AppStyles.bodySmall,
-                                ),
+                                Text(entry.value, style: AppStyles.bodySmall),
                               ],
                             ),
                           ),
                         ),
                       ],
-                      if (savedCase.userNote != null && savedCase.userNote!.isNotEmpty) ...[
+                      if (savedCase.userNote != null &&
+                          savedCase.userNote!.isNotEmpty) ...[
                         const SizedBox(height: AppStyles.spacingM),
                         const Text(
                           '用户笔记：',
@@ -381,10 +370,7 @@ class HistoryScreenState extends State<HistoryScreen> with TickerProviderStateMi
                           ),
                         ),
                         const SizedBox(height: AppStyles.spacingS),
-                        Text(
-                          savedCase.userNote!,
-                          style: AppStyles.bodyMedium,
-                        ),
+                        Text(savedCase.userNote!, style: AppStyles.bodyMedium),
                       ],
                       const SizedBox(height: AppStyles.spacingM),
                       Row(
@@ -431,16 +417,10 @@ class HistoryScreenState extends State<HistoryScreen> with TickerProviderStateMi
             SizedBox(height: AppStyles.spacingL),
             Text(
               '暂无分析记录',
-              style: TextStyle(
-                fontSize: 18,
-                color: AppColors.textLight,
-              ),
+              style: TextStyle(fontSize: 18, color: AppColors.textLight),
             ),
             SizedBox(height: AppStyles.spacingS),
-            Text(
-              '去使用辅助功能或创作工坊分析吧',
-              style: AppStyles.bodyMedium,
-            ),
+            Text('去使用辅助功能或创作工坊分析吧', style: AppStyles.bodyMedium),
           ],
         ),
       );
@@ -459,19 +439,33 @@ class HistoryScreenState extends State<HistoryScreen> with TickerProviderStateMi
           child: Column(
             children: [
               ListTile(
-                title: Text(
-                  item.functionName ?? _getAnalysisTypeName(item.type),
-                  style: AppStyles.titleSmall,
-                ),
-                subtitle: Text(
-                  _formatTime(item.createTime),
-                  style: AppStyles.bodySmall,
+                title: Text(item.displayTitle, style: AppStyles.titleSmall),
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _formatTime(item.createTime),
+                      style: AppStyles.bodySmall,
+                    ),
+                    if (item.baziInfo != null) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        '${item.baziInfo!.name ?? '未命名'} (${item.baziInfo!.gender == 'male' ? '男' : '女'})',
+                        style: AppStyles.bodySmall.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
                 trailing: Icon(
-                  isExpanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
+                  isExpanded
+                      ? Icons.keyboard_arrow_up
+                      : Icons.keyboard_arrow_down,
                   color: AppColors.textLight,
                 ),
                 onTap: () => _toggleAnalysisItem(index),
+                isThreeLine: item.baziInfo != null,
               ),
               if (isExpanded) ...[
                 const Divider(height: 1),
@@ -481,11 +475,14 @@ class HistoryScreenState extends State<HistoryScreen> with TickerProviderStateMi
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _buildInfoRow('分析类型', _getAnalysisTypeName(item.type)),
-                      if (item.selectedLabels != null && item.selectedLabels!.isNotEmpty)
+                      if (item.selectedLabels != null &&
+                          item.selectedLabels!.isNotEmpty)
                         _buildInfoRow('选择标签', item.selectedLabels!.join(', ')),
-                      if (item.customCareer != null && item.customCareer!.isNotEmpty)
+                      if (item.customCareer != null &&
+                          item.customCareer!.isNotEmpty)
                         _buildInfoRow('自定义职业', item.customCareer!),
-                      if (item.functionName != null && item.functionName!.isNotEmpty)
+                      if (item.functionName != null &&
+                          item.functionName!.isNotEmpty)
                         _buildInfoRow('功能名称', item.functionName!),
                       const SizedBox(height: AppStyles.spacingM),
                       const Text(
@@ -501,12 +498,11 @@ class HistoryScreenState extends State<HistoryScreen> with TickerProviderStateMi
                         padding: const EdgeInsets.all(AppStyles.spacingM),
                         decoration: BoxDecoration(
                           color: AppColors.surfaceColor,
-                          borderRadius: BorderRadius.circular(AppStyles.radiusM),
+                          borderRadius: BorderRadius.circular(
+                            AppStyles.radiusM,
+                          ),
                         ),
-                        child: Text(
-                          item.result,
-                          style: AppStyles.bodyMedium,
-                        ),
+                        child: Text(item.result, style: AppStyles.bodyMedium),
                       ),
                       const SizedBox(height: AppStyles.spacingM),
                       Row(
@@ -555,12 +551,7 @@ class HistoryScreenState extends State<HistoryScreen> with TickerProviderStateMi
               ),
             ),
           ),
-          Expanded(
-            child: Text(
-              value,
-              style: AppStyles.bodyMedium,
-            ),
-          ),
+          Expanded(child: Text(value, style: AppStyles.bodyMedium)),
         ],
       ),
     );

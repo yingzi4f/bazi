@@ -20,27 +20,17 @@ class SimpleSettingsScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const SizedBox(height: 32),
-            const Icon(
-              Icons.settings,
-              size: 64,
-              color: AppColors.primary,
-            ),
+            const Icon(Icons.settings, size: 64, color: AppColors.primary),
             const SizedBox(height: 24),
             const Text(
               '应用设置',
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),
             const Text(
               '配置应用的基本参数和API设置',
-              style: TextStyle(
-                fontSize: 16,
-                color: Colors.grey,
-              ),
+              style: TextStyle(fontSize: 16, color: Colors.grey),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 48),
@@ -78,10 +68,7 @@ class SimpleSettingsScreen extends StatelessWidget {
             const Spacer(),
             const Text(
               '提示：在设置中配置DeepSeek API密钥以获得AI分析功能',
-              style: TextStyle(
-                fontSize: 12,
-                color: Colors.grey,
-              ),
+              style: TextStyle(fontSize: 12, color: Colors.grey),
               textAlign: TextAlign.center,
             ),
           ],
@@ -90,4 +77,3 @@ class SimpleSettingsScreen extends StatelessWidget {
     );
   }
 }
-

@@ -6,6 +6,7 @@ import '../models/bazi_info.dart';
 import '../services/storage_service.dart';
 import '../services/api_service.dart';
 import '../services/bazi_api_service.dart';
+import '../widgets/save_analysis_dialog.dart';
 
 class WorkshopScreen extends StatefulWidget {
   const WorkshopScreen({super.key});
@@ -626,7 +627,11 @@ class _PluginRunnerDialogState extends State<_PluginRunnerDialog> {
 
   Future<void> _loadBaziData() async {
     try {
-      _selectedBazi = await StorageService.getCurrentBazi();
+      // 如果没有手动选择的八字，则从存储中获取当前八字
+      if (_selectedBazi == null) {
+        _selectedBazi = await StorageService.getCurrentBazi();
+      }
+
       if (_selectedBazi != null) {
         // 计算当前年龄
         final birthDate = DateTime.parse(_selectedBazi!.birthDate);
@@ -634,7 +639,7 @@ class _PluginRunnerDialogState extends State<_PluginRunnerDialog> {
 
         // 获取日主信息（通过API计算）
         final birthTime = _selectedBazi!.birthTime;
-        final isMale = _selectedBazi!.gender == '男';
+        final isMale = _selectedBazi!.gender == 'male';
 
         try {
           final apiResponse = await BaziApiService.calculateBazi(
@@ -682,7 +687,7 @@ class _PluginRunnerDialogState extends State<_PluginRunnerDialog> {
       final baziResponse = await BaziApiService.calculateBazi(
         birthDate: DateTime.parse(_selectedBazi!.birthDate),
         birthTime: _selectedBazi!.birthTime,
-        isMale: _selectedBazi!.gender == '男',
+        isMale: _selectedBazi!.gender == 'male',
       );
 
       // 获取API服务实例
@@ -708,37 +713,50 @@ class _PluginRunnerDialogState extends State<_PluginRunnerDialog> {
   }
 
   Future<void> _saveToHistory() async {
-    if (!_hasResult) return;
+    if (!_hasResult || _selectedBazi == null) return;
 
-    try {
-      final analysisHistory = AnalysisHistory(
-        id: DateTime.now().millisecondsSinceEpoch,
-        type: '自定义插件',
-        result: _result,
-        functionName: widget.plugin.name,
-        createTime: DateTime.now().toIso8601String(),
-      );
-
-      await StorageService.saveAnalysisToHistory(analysisHistory);
-
-      if (mounted) {
-        Navigator.of(context).pop();
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('分析结果已保存到历史记录'),
-            behavior: SnackBarBehavior.floating,
+    final result = await showDialog<String>(
+      context: context,
+      builder:
+          (context) => SaveAnalysisDialog(
+            functionName: widget.plugin.name,
+            defaultNote: _selectedBazi?.name,
           ),
+    );
+
+    if (result != null && mounted) {
+      try {
+        final analysisHistory = AnalysisHistory(
+          id: DateTime.now().millisecondsSinceEpoch,
+          type: '自定义插件',
+          result: _result,
+          functionName: widget.plugin.name,
+          createTime: DateTime.now().toIso8601String(),
+          baziInfo: _selectedBazi,
+          userNote: result.trim().isEmpty ? null : result.trim(),
         );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('保存失败: $e'),
-            backgroundColor: Colors.red,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+
+        await StorageService.saveAnalysisToHistory(analysisHistory);
+
+        if (mounted) {
+          Navigator.of(context).pop();
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('分析结果已保存到历史记录'),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('保存失败: $e'),
+              backgroundColor: Colors.red,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
       }
     }
   }
@@ -779,22 +797,32 @@ class _PluginRunnerDialogState extends State<_PluginRunnerDialog> {
       await _loadBaziData();
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('已载入案例：${selectedCase.displayTitle}'),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+        // 延迟显示消息，确保在Dialog关闭后显示
+        Future.delayed(const Duration(milliseconds: 300), () {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('已载入案例：${selectedCase.displayTitle}'),
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+          }
+        });
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('载入失败: $e'),
-            behavior: SnackBarBehavior.floating,
-            backgroundColor: Colors.red,
-          ),
-        );
+        // 延迟显示错误消息
+        Future.delayed(const Duration(milliseconds: 300), () {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('载入失败: $e'),
+                behavior: SnackBarBehavior.floating,
+                backgroundColor: Colors.red,
+              ),
+            );
+          }
+        });
       }
     }
   }
@@ -1046,7 +1074,7 @@ class _PluginRunnerDialogState extends State<_PluginRunnerDialog> {
                     ),
                     const SizedBox(height: AppStyles.spacingXS),
                     Text(
-                      '性别：${_selectedBazi?.gender == '男' ? '男' : '女'}',
+                      '性别：${_selectedBazi?.gender == 'male' ? '男' : '女'}',
                       style: AppStyles.bodySmall,
                     ),
                     const SizedBox(height: AppStyles.spacingXS),
@@ -1080,6 +1108,138 @@ class _PluginRunnerDialogState extends State<_PluginRunnerDialog> {
         ],
       ),
     );
+  }
+}
+
+/// 保存分析结果对话框
+class _SaveAnalysisDialog extends StatefulWidget {
+  final String functionName;
+  final String? defaultNote;
+
+  const _SaveAnalysisDialog({required this.functionName, this.defaultNote});
+
+  @override
+  State<_SaveAnalysisDialog> createState() => _SaveAnalysisDialogState();
+}
+
+class _SaveAnalysisDialogState extends State<_SaveAnalysisDialog> {
+  final _noteController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.defaultNote != null) {
+      _noteController.text = widget.defaultNote!;
+    }
+  }
+
+  @override
+  void dispose() {
+    _noteController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppStyles.radiusM),
+      ),
+      child: Container(
+        padding: const EdgeInsets.all(AppStyles.spacingL),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.save, color: AppColors.primary),
+                const SizedBox(width: AppStyles.spacingS),
+                const Text('保存分析结果', style: AppStyles.titleMedium),
+                const Spacer(),
+                IconButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: const Icon(Icons.close),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppStyles.spacingM),
+
+            Text(
+              '分析功能：${widget.functionName}',
+              style: AppStyles.bodyMedium.copyWith(fontWeight: FontWeight.w500),
+            ),
+            const SizedBox(height: AppStyles.spacingM),
+
+            const Text('请设置备注（可选）：', style: AppStyles.labelStyle),
+            const SizedBox(height: AppStyles.spacingS),
+            TextField(
+              controller: _noteController,
+              decoration: InputDecoration(
+                hintText: '例如：王海八字、李明事业分析等',
+                border: const OutlineInputBorder(),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: AppStyles.spacingM,
+                  vertical: AppStyles.spacingS,
+                ),
+              ),
+              maxLength: 50,
+              onChanged: (value) => setState(() {}),
+            ),
+            const SizedBox(height: AppStyles.spacingS),
+
+            Container(
+              padding: const EdgeInsets.all(AppStyles.spacingS),
+              decoration: BoxDecoration(
+                color: AppColors.backgroundLight,
+                borderRadius: BorderRadius.circular(AppStyles.radiusS),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('预览标题：', style: AppStyles.bodySmall),
+                  const SizedBox(height: 4),
+                  Text(
+                    _getPreviewTitle(),
+                    style: AppStyles.bodyMedium.copyWith(
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppStyles.spacingL),
+
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('取消'),
+                ),
+                const SizedBox(width: AppStyles.spacingS),
+                ElevatedButton(
+                  onPressed: () {
+                    Navigator.of(context).pop(_noteController.text);
+                  },
+                  style: AppStyles.primaryButtonStyle,
+                  child: const Text('保存'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _getPreviewTitle() {
+    final note = _noteController.text.trim();
+    if (note.isEmpty) {
+      return widget.functionName;
+    }
+    return '$note---${widget.functionName}';
   }
 }
 

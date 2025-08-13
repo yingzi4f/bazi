@@ -29,7 +29,9 @@ class _BaziInputScreenState extends State<BaziInputScreen> {
   }
 
   bool get _canSubmit {
-    return _selectedDate != null && _selectedTime != null && _selectedGender != null;
+    return _selectedDate != null &&
+        _selectedTime != null &&
+        _selectedGender != null;
   }
 
   Future<void> _selectDate() async {
@@ -77,9 +79,7 @@ class _BaziInputScreenState extends State<BaziInputScreen> {
         minuteLabelText: '分',
         builder: (BuildContext context, Widget? child) {
           return MediaQuery(
-            data: MediaQuery.of(context).copyWith(
-              alwaysUse24HourFormat: true,
-            ),
+            data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
             child: child!,
           );
         },
@@ -122,9 +122,13 @@ class _BaziInputScreenState extends State<BaziInputScreen> {
 
     final baziInfo = BaziInfo(
       birthDate: DateFormat('yyyy-MM-dd').format(_selectedDate!),
-      birthTime: '${_selectedTime!.hour.toString().padLeft(2, '0')}:${_selectedTime!.minute.toString().padLeft(2, '0')}',
+      birthTime:
+          '${_selectedTime!.hour.toString().padLeft(2, '0')}:${_selectedTime!.minute.toString().padLeft(2, '0')}',
       gender: _selectedGender!,
-      name: _nameController.text.trim().isEmpty ? null : _nameController.text.trim(),
+      name:
+          _nameController.text.trim().isEmpty
+              ? null
+              : _nameController.text.trim(),
       timestamp: DateTime.now().millisecondsSinceEpoch,
     );
 
@@ -136,9 +140,7 @@ class _BaziInputScreenState extends State<BaziInputScreen> {
     if (mounted) {
       Navigator.push(
         context,
-        MaterialPageRoute(
-          builder: (context) => const ResultScreen(),
-        ),
+        MaterialPageRoute(builder: (context) => const ResultScreen()),
       );
     }
   }
@@ -146,9 +148,7 @@ class _BaziInputScreenState extends State<BaziInputScreen> {
   void _goToSettings() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => const SettingsScreen(),
-      ),
+      MaterialPageRoute(builder: (context) => const SettingsScreen()),
     );
   }
 
@@ -156,9 +156,7 @@ class _BaziInputScreenState extends State<BaziInputScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(
-          gradient: AppStyles.backgroundGradient,
-        ),
+        decoration: const BoxDecoration(gradient: AppStyles.backgroundGradient),
         child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(AppStyles.spacingM),
@@ -181,10 +179,7 @@ class _BaziInputScreenState extends State<BaziInputScreen> {
                             ),
                           ),
                           SizedBox(height: AppStyles.spacingXS),
-                          Text(
-                            '专业命理分析，助您了解人生',
-                            style: AppStyles.bodyMedium,
-                          ),
+                          Text('专业命理分析，助您了解人生', style: AppStyles.bodyMedium),
                         ],
                       ),
                     ),
@@ -192,15 +187,17 @@ class _BaziInputScreenState extends State<BaziInputScreen> {
                       onPressed: _goToSettings,
                       icon: const Icon(Icons.settings),
                       style: IconButton.styleFrom(
-                        backgroundColor: AppColors.primary.withValues(alpha: 0.1),
+                        backgroundColor: AppColors.primary.withValues(
+                          alpha: 0.1,
+                        ),
                         foregroundColor: AppColors.primary,
                       ),
                     ),
                   ],
                 ),
-                
+
                 const SizedBox(height: AppStyles.spacingXL),
-                
+
                 // 表单内容
                 Expanded(
                   child: Container(
@@ -217,9 +214,9 @@ class _BaziInputScreenState extends State<BaziInputScreen> {
                             color: AppColors.textPrimary,
                           ),
                         ),
-                        
+
                         const SizedBox(height: AppStyles.spacingL),
-                        
+
                         Expanded(
                           child: SingleChildScrollView(
                             child: Column(
@@ -232,33 +229,47 @@ class _BaziInputScreenState extends State<BaziInputScreen> {
                                   onTap: _selectDate,
                                   child: Container(
                                     width: double.infinity,
-                                    padding: const EdgeInsets.all(AppStyles.spacingM),
+                                    padding: const EdgeInsets.all(
+                                      AppStyles.spacingM,
+                                    ),
                                     decoration: BoxDecoration(
-                                      color: AppStyles.inputDecoration.fillColor,
-                                      border: Border.all(color: AppColors.border),
-                                      borderRadius: BorderRadius.circular(AppStyles.radiusM),
+                                      color:
+                                          AppStyles.inputDecoration.fillColor,
+                                      border: Border.all(
+                                        color: AppColors.border,
+                                      ),
+                                      borderRadius: BorderRadius.circular(
+                                        AppStyles.radiusM,
+                                      ),
                                     ),
                                     child: Row(
-                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
                                       children: [
                                         Text(
                                           _selectedDate != null
-                                              ? DateFormat('yyyy年MM月dd日').format(_selectedDate!)
+                                              ? DateFormat(
+                                                'yyyy年MM月dd日',
+                                              ).format(_selectedDate!)
                                               : '请选择出生日期',
                                           style: TextStyle(
-                                            color: _selectedDate != null 
-                                                ? AppColors.textPrimary 
-                                                : AppColors.textLight,
+                                            color:
+                                                _selectedDate != null
+                                                    ? AppColors.textPrimary
+                                                    : AppColors.textLight,
                                           ),
                                         ),
-                                        const Icon(Icons.arrow_drop_down, color: AppColors.textLight),
+                                        const Icon(
+                                          Icons.arrow_drop_down,
+                                          color: AppColors.textLight,
+                                        ),
                                       ],
                                     ),
                                   ),
                                 ),
-                                
+
                                 const SizedBox(height: AppStyles.spacingL),
-                                
+
                                 // 出生时间
                                 const Text('出生时间', style: AppStyles.labelStyle),
                                 const SizedBox(height: AppStyles.spacingS),
@@ -266,33 +277,45 @@ class _BaziInputScreenState extends State<BaziInputScreen> {
                                   onTap: _selectTime,
                                   child: Container(
                                     width: double.infinity,
-                                    padding: const EdgeInsets.all(AppStyles.spacingM),
+                                    padding: const EdgeInsets.all(
+                                      AppStyles.spacingM,
+                                    ),
                                     decoration: BoxDecoration(
-                                      color: AppStyles.inputDecoration.fillColor,
-                                      border: Border.all(color: AppColors.border),
-                                      borderRadius: BorderRadius.circular(AppStyles.radiusM),
+                                      color:
+                                          AppStyles.inputDecoration.fillColor,
+                                      border: Border.all(
+                                        color: AppColors.border,
+                                      ),
+                                      borderRadius: BorderRadius.circular(
+                                        AppStyles.radiusM,
+                                      ),
                                     ),
                                     child: Row(
-                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
                                       children: [
                                         Text(
                                           _selectedTime != null
                                               ? '${_selectedTime!.hour.toString().padLeft(2, '0')}:${_selectedTime!.minute.toString().padLeft(2, '0')}'
                                               : '请选择出生时间',
                                           style: TextStyle(
-                                            color: _selectedTime != null 
-                                                ? AppColors.textPrimary 
-                                                : AppColors.textLight,
+                                            color:
+                                                _selectedTime != null
+                                                    ? AppColors.textPrimary
+                                                    : AppColors.textLight,
                                           ),
                                         ),
-                                        const Icon(Icons.arrow_drop_down, color: AppColors.textLight),
+                                        const Icon(
+                                          Icons.arrow_drop_down,
+                                          color: AppColors.textLight,
+                                        ),
                                       ],
                                     ),
                                   ),
                                 ),
-                                
+
                                 const SizedBox(height: AppStyles.spacingL),
-                                
+
                                 // 性别选择
                                 const Text('性别', style: AppStyles.labelStyle),
                                 const SizedBox(height: AppStyles.spacingS),
@@ -302,25 +325,34 @@ class _BaziInputScreenState extends State<BaziInputScreen> {
                                       child: InkWell(
                                         onTap: () => _selectGender('male'),
                                         child: Container(
-                                          padding: const EdgeInsets.all(AppStyles.spacingM),
+                                          padding: const EdgeInsets.all(
+                                            AppStyles.spacingM,
+                                          ),
                                           decoration: BoxDecoration(
-                                            color: _selectedGender == 'male' 
-                                                ? AppColors.primary 
-                                                : AppStyles.inputDecoration.fillColor,
+                                            color:
+                                                _selectedGender == 'male'
+                                                    ? AppColors.primary
+                                                    : AppStyles
+                                                        .inputDecoration
+                                                        .fillColor,
                                             border: Border.all(
-                                              color: _selectedGender == 'male' 
-                                                  ? AppColors.primary 
-                                                  : AppColors.border,
+                                              color:
+                                                  _selectedGender == 'male'
+                                                      ? AppColors.primary
+                                                      : AppColors.border,
                                             ),
-                                            borderRadius: BorderRadius.circular(AppStyles.radiusM),
+                                            borderRadius: BorderRadius.circular(
+                                              AppStyles.radiusM,
+                                            ),
                                           ),
                                           child: Text(
                                             '男',
                                             textAlign: TextAlign.center,
                                             style: TextStyle(
-                                              color: _selectedGender == 'male' 
-                                                  ? Colors.white 
-                                                  : AppColors.textPrimary,
+                                              color:
+                                                  _selectedGender == 'male'
+                                                      ? Colors.white
+                                                      : AppColors.textPrimary,
                                               fontWeight: FontWeight.w500,
                                             ),
                                           ),
@@ -332,25 +364,34 @@ class _BaziInputScreenState extends State<BaziInputScreen> {
                                       child: InkWell(
                                         onTap: () => _selectGender('female'),
                                         child: Container(
-                                          padding: const EdgeInsets.all(AppStyles.spacingM),
+                                          padding: const EdgeInsets.all(
+                                            AppStyles.spacingM,
+                                          ),
                                           decoration: BoxDecoration(
-                                            color: _selectedGender == 'female' 
-                                                ? AppColors.primary 
-                                                : AppStyles.inputDecoration.fillColor,
+                                            color:
+                                                _selectedGender == 'female'
+                                                    ? AppColors.primary
+                                                    : AppStyles
+                                                        .inputDecoration
+                                                        .fillColor,
                                             border: Border.all(
-                                              color: _selectedGender == 'female' 
-                                                  ? AppColors.primary 
-                                                  : AppColors.border,
+                                              color:
+                                                  _selectedGender == 'female'
+                                                      ? AppColors.primary
+                                                      : AppColors.border,
                                             ),
-                                            borderRadius: BorderRadius.circular(AppStyles.radiusM),
+                                            borderRadius: BorderRadius.circular(
+                                              AppStyles.radiusM,
+                                            ),
                                           ),
                                           child: Text(
                                             '女',
                                             textAlign: TextAlign.center,
                                             style: TextStyle(
-                                              color: _selectedGender == 'female' 
-                                                  ? Colors.white 
-                                                  : AppColors.textPrimary,
+                                              color:
+                                                  _selectedGender == 'female'
+                                                      ? Colors.white
+                                                      : AppColors.textPrimary,
                                               fontWeight: FontWeight.w500,
                                             ),
                                           ),
@@ -359,43 +400,56 @@ class _BaziInputScreenState extends State<BaziInputScreen> {
                                     ),
                                   ],
                                 ),
-                                
+
                                 const SizedBox(height: AppStyles.spacingL),
-                                
+
                                 // 姓名（可选）
-                                const Text('姓名（可选）', style: AppStyles.labelStyle),
+                                const Text(
+                                  '姓名（可选）',
+                                  style: AppStyles.labelStyle,
+                                ),
                                 const SizedBox(height: AppStyles.spacingS),
                                 TextField(
                                   controller: _nameController,
-                                  decoration: AppStyles.inputDecoration.copyWith(
-                                    hintText: '请输入姓名',
-                                  ),
+                                  decoration: AppStyles.inputDecoration
+                                      .copyWith(hintText: '请输入姓名'),
                                 ),
-                                
+
                                 const SizedBox(height: AppStyles.spacingL),
-                                
+
                                 // 大运起始年龄
-                                const Text('大运起始年龄', style: AppStyles.labelStyle),
+                                const Text(
+                                  '大运起始年龄',
+                                  style: AppStyles.labelStyle,
+                                ),
                                 const SizedBox(height: AppStyles.spacingS),
                                 Container(
                                   width: double.infinity,
-                                  padding: const EdgeInsets.symmetric(horizontal: AppStyles.spacingM),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: AppStyles.spacingM,
+                                  ),
                                   decoration: BoxDecoration(
                                     color: AppStyles.inputDecoration.fillColor,
                                     border: Border.all(color: AppColors.border),
-                                    borderRadius: BorderRadius.circular(AppStyles.radiusM),
+                                    borderRadius: BorderRadius.circular(
+                                      AppStyles.radiusM,
+                                    ),
                                   ),
                                   child: DropdownButtonHideUnderline(
                                     child: DropdownButton<int>(
                                       value: _dayunStartAge,
                                       isExpanded: true,
                                       hint: const Text('选择大运起始年龄'),
-                                      items: List.generate(11, (index) => index).map((age) {
-                                        return DropdownMenuItem<int>(
-                                          value: age,
-                                          child: Text('${age}岁'),
-                                        );
-                                      }).toList(),
+                                      items:
+                                          List.generate(
+                                            11,
+                                            (index) => index,
+                                          ).map((age) {
+                                            return DropdownMenuItem<int>(
+                                              value: age,
+                                              child: Text('${age}岁'),
+                                            );
+                                          }).toList(),
                                       onChanged: (int? newValue) {
                                         if (newValue != null) {
                                           setState(() {
@@ -410,20 +464,27 @@ class _BaziInputScreenState extends State<BaziInputScreen> {
                             ),
                           ),
                         ),
-                        
+
                         const SizedBox(height: AppStyles.spacingL),
-                        
+
                         // 提交按钮
                         SizedBox(
                           width: double.infinity,
                           child: ElevatedButton(
                             onPressed: _canSubmit ? _analyzeBazi : null,
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: _canSubmit ? AppColors.primary : AppColors.textLight,
+                              backgroundColor:
+                                  _canSubmit
+                                      ? AppColors.primary
+                                      : AppColors.textLight,
                               foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(vertical: AppStyles.spacingM),
+                              padding: const EdgeInsets.symmetric(
+                                vertical: AppStyles.spacingM,
+                              ),
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(AppStyles.radiusM),
+                                borderRadius: BorderRadius.circular(
+                                  AppStyles.radiusM,
+                                ),
                               ),
                             ),
                             child: const Text(

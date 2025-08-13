@@ -6,6 +6,7 @@ import '../models/bazi_info.dart';
 import '../services/storage_service.dart';
 import '../services/api_service.dart';
 import '../services/bazi_api_service.dart';
+import '../widgets/save_analysis_dialog.dart';
 
 class AssistantScreen extends StatefulWidget {
   const AssistantScreen({super.key});
@@ -33,11 +34,11 @@ class _AssistantScreenState extends State<AssistantScreen> {
         // 计算当前年龄
         final birthDate = DateTime.parse(_baziInfo!.birthDate);
         _currentAge = DateTime.now().year - birthDate.year;
-        
+
         // 获取日主信息（通过API计算）
         final birthTime = _baziInfo!.birthTime;
         final isMale = _baziInfo!.gender == 'male';
-        
+
         try {
           final apiResponse = await BaziApiService.calculateBazi(
             birthDate: birthDate,
@@ -77,9 +78,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
         elevation: 0,
       ),
       body: Container(
-        decoration: const BoxDecoration(
-          gradient: AppStyles.backgroundGradient,
-        ),
+        decoration: const BoxDecoration(gradient: AppStyles.backgroundGradient),
         child: !_hasValidBazi ? _buildNoBaziView() : _buildFunctionsList(),
       ),
     );
@@ -102,10 +101,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                     color: AppColors.textLight,
                   ),
                   const SizedBox(height: AppStyles.spacingM),
-                  const Text(
-                    '当前没有八字信息',
-                    style: AppStyles.titleMedium,
-                  ),
+                  const Text('当前没有八字信息', style: AppStyles.titleMedium),
                   const SizedBox(height: AppStyles.spacingS),
                   const Text(
                     '您可以回到主页输入新的八字，或者从保存的案例中载入',
@@ -154,7 +150,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
           // 当前八字信息卡片
           _buildBaziInfoCard(),
           const SizedBox(height: AppStyles.spacingL),
-          
+
           // 八字管理功能
           _buildFunctionCard(
             title: '载入其他八字案例',
@@ -164,7 +160,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
             onTap: _showLoadCaseDialog,
           ),
           const SizedBox(height: AppStyles.spacingL),
-          
+
           // AI分析功能列表
           _buildFunctionCard(
             title: '人生境况分析',
@@ -174,7 +170,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
             onTap: _analyzeLifeSituation,
           ),
           const SizedBox(height: AppStyles.spacingM),
-          
+
           _buildFunctionCard(
             title: '未来五年预测',
             subtitle: '分析未来五年流年运势趋势',
@@ -183,7 +179,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
             onTap: _generateForecast,
           ),
           const SizedBox(height: AppStyles.spacingM),
-          
+
           _buildFunctionCard(
             title: '文学人物比喻',
             subtitle: '用文学作品人物形容您的八字特征',
@@ -205,10 +201,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
         children: [
           Row(
             children: [
-              Icon(
-                Icons.person,
-                color: AppColors.primary,
-              ),
+              Icon(Icons.person, color: AppColors.primary),
               const SizedBox(width: AppStyles.spacingS),
               const Text(
                 '当前八字信息',
@@ -237,10 +230,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                       style: AppStyles.bodyMedium,
                     ),
                     const SizedBox(height: AppStyles.spacingXS),
-                    Text(
-                      '年龄：$_currentAge岁',
-                      style: AppStyles.bodyMedium,
-                    ),
+                    Text('年龄：$_currentAge岁', style: AppStyles.bodyMedium),
                   ],
                 ),
               ),
@@ -298,11 +288,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                   color: color.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(AppStyles.radiusS),
                 ),
-                child: Icon(
-                  icon,
-                  color: color,
-                  size: 24,
-                ),
+                child: Icon(icon, color: color, size: 24),
               ),
               const SizedBox(width: AppStyles.spacingM),
               Expanded(
@@ -343,40 +329,41 @@ class _AssistantScreenState extends State<AssistantScreen> {
   void _analyzeLifeSituation() {
     showDialog(
       context: context,
-      builder: (context) => _LifeSituationDialog(
-        baziInfo: _baziInfo!,
-        dayMaster: _dayMaster!,
-        currentAge: _currentAge,
-      ),
+      builder:
+          (context) => _LifeSituationDialog(
+            baziInfo: _baziInfo!,
+            dayMaster: _dayMaster!,
+            currentAge: _currentAge,
+          ),
     );
   }
 
   void _generateForecast() {
     showDialog(
       context: context,
-      builder: (context) => _ForecastDialog(
-        baziInfo: _baziInfo!,
-        dayMaster: _dayMaster!,
-      ),
+      builder:
+          (context) =>
+              _ForecastDialog(baziInfo: _baziInfo!, dayMaster: _dayMaster!),
     );
   }
 
   void _generateCharacterAnalogy() {
     showDialog(
       context: context,
-      builder: (context) => _CharacterAnalogyDialog(
-        baziInfo: _baziInfo!,
-        dayMaster: _dayMaster!,
-      ),
+      builder:
+          (context) => _CharacterAnalogyDialog(
+            baziInfo: _baziInfo!,
+            dayMaster: _dayMaster!,
+          ),
     );
   }
 
   /// 显示载入案例对话框
   Future<void> _showLoadCaseDialog() async {
     final savedCases = await StorageService.getSavedBaziCases();
-    
+
     if (!mounted) return;
-    
+
     if (savedCases.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -402,10 +389,10 @@ class _AssistantScreenState extends State<AssistantScreen> {
     try {
       // 保存为当前八字
       await StorageService.saveCurrentBazi(selectedCase.baziInfo);
-      
+
       // 重新加载八字数据
       await _loadBaziData();
-      
+
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -449,10 +436,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                     color: AppColors.textLight,
                   ),
                   const SizedBox(height: AppStyles.spacingM),
-                  const Text(
-                    '还没有保存的案例',
-                    style: AppStyles.bodyMedium,
-                  ),
+                  const Text('还没有保存的案例', style: AppStyles.bodyMedium),
                   const SizedBox(height: AppStyles.spacingS),
                   const Text(
                     '在八字结果页面保存案例后，可以在这里快速载入',
@@ -485,21 +469,25 @@ class _AssistantScreenState extends State<AssistantScreen> {
                 ),
               ),
               const Divider(height: 1),
-              ...cases.take(3).map((caseItem) => ListTile(
-                title: Text(caseItem.displayTitle),
-                subtitle: Text(caseItem.formattedCreateTime),
-                leading: CircleAvatar(
-                  backgroundColor: AppColors.primaryLight,
-                  child: Text(
-                    caseItem.baziInfo.name?.isNotEmpty == true 
-                        ? caseItem.baziInfo.name![0] 
-                        : '八',
-                    style: const TextStyle(color: Colors.white),
+              ...cases
+                  .take(3)
+                  .map(
+                    (caseItem) => ListTile(
+                      title: Text(caseItem.displayTitle),
+                      subtitle: Text(caseItem.formattedCreateTime),
+                      leading: CircleAvatar(
+                        backgroundColor: AppColors.primaryLight,
+                        child: Text(
+                          caseItem.baziInfo.name?.isNotEmpty == true
+                              ? caseItem.baziInfo.name![0]
+                              : '八',
+                          style: const TextStyle(color: Colors.white),
+                        ),
+                      ),
+                      trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                      onTap: () => _loadSelectedCase(caseItem),
+                    ),
                   ),
-                ),
-                trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                onTap: () => _loadSelectedCase(caseItem),
-              )),
               if (cases.length > 3)
                 Padding(
                   padding: const EdgeInsets.all(AppStyles.spacingS),
@@ -541,9 +529,21 @@ class __LifeSituationDialogState extends State<_LifeSituationDialog> {
   bool _isAnalyzing = false;
 
   final List<String> _availableTags = [
-    '已婚', '未婚', '异性恋', '性少数', '有子', '无子',
-    '在职', '创业', '学生', '退休', '待业',
-    '城市', '农村', '独居', '与家人同住',
+    '已婚',
+    '未婚',
+    '异性恋',
+    '性少数',
+    '有子',
+    '无子',
+    '在职',
+    '创业',
+    '学生',
+    '退休',
+    '待业',
+    '城市',
+    '农村',
+    '独居',
+    '与家人同住',
   ];
 
   @override
@@ -580,7 +580,7 @@ class __LifeSituationDialogState extends State<_LifeSituationDialog> {
               ],
             ),
             const SizedBox(height: AppStyles.spacingM),
-            
+
             Expanded(
               child: SingleChildScrollView(
                 child: Column(
@@ -591,21 +591,26 @@ class __LifeSituationDialogState extends State<_LifeSituationDialog> {
                     Wrap(
                       spacing: AppStyles.spacingS,
                       runSpacing: AppStyles.spacingS,
-                      children: _availableTags.map((tag) => FilterChip(
-                        label: Text(tag),
-                        selected: _selectedTags.contains(tag),
-                        onSelected: (selected) {
-                          setState(() {
-                            if (selected) {
-                              _selectedTags.add(tag);
-                            } else {
-                              _selectedTags.remove(tag);
-                            }
-                          });
-                        },
-                      )).toList(),
+                      children:
+                          _availableTags
+                              .map(
+                                (tag) => FilterChip(
+                                  label: Text(tag),
+                                  selected: _selectedTags.contains(tag),
+                                  onSelected: (selected) {
+                                    setState(() {
+                                      if (selected) {
+                                        _selectedTags.add(tag);
+                                      } else {
+                                        _selectedTags.remove(tag);
+                                      }
+                                    });
+                                  },
+                                ),
+                              )
+                              .toList(),
                     ),
-                    
+
                     const SizedBox(height: AppStyles.spacingM),
                     const Text('职业（可选）：', style: AppStyles.labelStyle),
                     const SizedBox(height: AppStyles.spacingS),
@@ -615,7 +620,7 @@ class __LifeSituationDialogState extends State<_LifeSituationDialog> {
                         hintText: '请输入您的职业',
                       ),
                     ),
-                    
+
                     const SizedBox(height: AppStyles.spacingL),
                     if (_analysisResult.isNotEmpty) ...[
                       const Text('分析结果：', style: AppStyles.labelStyle),
@@ -625,7 +630,9 @@ class __LifeSituationDialogState extends State<_LifeSituationDialog> {
                         padding: const EdgeInsets.all(AppStyles.spacingM),
                         decoration: BoxDecoration(
                           color: AppColors.backgroundLight,
-                          borderRadius: BorderRadius.circular(AppStyles.radiusS),
+                          borderRadius: BorderRadius.circular(
+                            AppStyles.radiusS,
+                          ),
                           border: Border.all(color: AppColors.border),
                         ),
                         child: Text(
@@ -638,7 +645,7 @@ class __LifeSituationDialogState extends State<_LifeSituationDialog> {
                 ),
               ),
             ),
-            
+
             const SizedBox(height: AppStyles.spacingM),
             Row(
               children: [
@@ -657,21 +664,29 @@ class __LifeSituationDialogState extends State<_LifeSituationDialog> {
                 ],
                 Expanded(
                   child: ElevatedButton(
-                    onPressed: _isAnalyzing || _selectedTags.isEmpty ? null : _performAnalysis,
-                    child: _isAnalyzing
-                        ? const Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(strokeWidth: 2),
-                              ),
-                              SizedBox(width: AppStyles.spacingS),
-                              Text('分析中...'),
-                            ],
-                          )
-                        : Text(_analysisResult.isNotEmpty ? '重新分析' : '开始分析'),
+                    onPressed:
+                        _isAnalyzing || _selectedTags.isEmpty
+                            ? null
+                            : _performAnalysis,
+                    child:
+                        _isAnalyzing
+                            ? const Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                ),
+                                SizedBox(width: AppStyles.spacingS),
+                                Text('分析中...'),
+                              ],
+                            )
+                            : Text(
+                              _analysisResult.isNotEmpty ? '重新分析' : '开始分析',
+                            ),
                   ),
                 ),
               ],
@@ -690,14 +705,17 @@ class __LifeSituationDialogState extends State<_LifeSituationDialog> {
 
     try {
       final apiService = await ApiServiceManager.getApiInstance();
-      
+
       // API服务已包含内置重试机制，不需要额外超时
       final result = await apiService.analyzeLifeSituation(
         age: widget.currentAge,
         selectedLabels: _selectedTags.toList(),
-        customCareer: _careerController.text.trim().isEmpty ? null : _careerController.text.trim(),
+        customCareer:
+            _careerController.text.trim().isEmpty
+                ? null
+                : _careerController.text.trim(),
       );
-      
+
       setState(() {
         _analysisResult = result;
       });
@@ -710,7 +728,7 @@ class __LifeSituationDialogState extends State<_LifeSituationDialog> {
       } else {
         errorMessage = '分析失败：${e.toString()}';
       }
-      
+
       setState(() {
         _analysisResult = errorMessage;
       });
@@ -724,36 +742,52 @@ class __LifeSituationDialogState extends State<_LifeSituationDialog> {
   Future<void> _saveAnalysis() async {
     if (_analysisResult.isEmpty || _analysisResult.startsWith('分析失败')) return;
 
-    try {
-      final analysis = AnalysisHistory(
-        id: DateTime.now().millisecondsSinceEpoch,
-        type: 'life_situation',
-        result: _analysisResult,
-        selectedLabels: _selectedTags.toList(),
-        customCareer: _careerController.text.trim().isEmpty ? null : _careerController.text.trim(),
-        functionName: '人生境况分析',
-        createTime: DateTime.now().toIso8601String(),
-      );
+    final result = await showDialog<String>(
+      context: context,
+      builder:
+          (context) => SaveAnalysisDialog(
+            functionName: '人生境况分析',
+            defaultNote: widget.baziInfo.name,
+          ),
+    );
 
-      await StorageService.saveAnalysisToHistory(analysis);
-      
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('分析结果已保存到历史记录'),
-            behavior: SnackBarBehavior.floating,
-          ),
+    if (result != null && mounted) {
+      try {
+        final analysis = AnalysisHistory(
+          id: DateTime.now().millisecondsSinceEpoch,
+          type: 'life_situation',
+          result: _analysisResult,
+          selectedLabels: _selectedTags.toList(),
+          customCareer:
+              _careerController.text.trim().isEmpty
+                  ? null
+                  : _careerController.text.trim(),
+          functionName: '人生境况分析',
+          createTime: DateTime.now().toIso8601String(),
+          baziInfo: widget.baziInfo,
+          userNote: result.trim().isEmpty ? null : result.trim(),
         );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('保存失败: $e'),
-            backgroundColor: Colors.red,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+
+        await StorageService.saveAnalysisToHistory(analysis);
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('分析结果已保存到历史记录'),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('保存失败: $e'),
+              backgroundColor: Colors.red,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
       }
     }
   }
@@ -764,10 +798,7 @@ class _ForecastDialog extends StatefulWidget {
   final BaziInfo baziInfo;
   final String dayMaster;
 
-  const _ForecastDialog({
-    required this.baziInfo,
-    required this.dayMaster,
-  });
+  const _ForecastDialog({required this.baziInfo, required this.dayMaster});
 
   @override
   State<_ForecastDialog> createState() => __ForecastDialogState();
@@ -811,37 +842,44 @@ class __ForecastDialogState extends State<_ForecastDialog> {
               ],
             ),
             const SizedBox(height: AppStyles.spacingM),
-            
+
             Expanded(
-              child: _isGenerating
-                  ? const Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          CircularProgressIndicator(),
-                          SizedBox(height: AppStyles.spacingM),
-                          Text('正在生成预测...'),
-                        ],
-                      ),
-                    )
-                  : SingleChildScrollView(
-                      child: Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(AppStyles.spacingM),
-                        decoration: BoxDecoration(
-                          color: AppColors.backgroundLight,
-                          borderRadius: BorderRadius.circular(AppStyles.radiusS),
-                          border: Border.all(color: AppColors.border),
+              child:
+                  _isGenerating
+                      ? const Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            CircularProgressIndicator(),
+                            SizedBox(height: AppStyles.spacingM),
+                            Text('正在生成预测...'),
+                          ],
                         ),
-                        child: Text(
-                          _forecastResult.isEmpty ? '预测结果将显示在这里' : _forecastResult,
-                          style: AppStyles.bodyMedium,
+                      )
+                      : SingleChildScrollView(
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(AppStyles.spacingM),
+                          decoration: BoxDecoration(
+                            color: AppColors.backgroundLight,
+                            borderRadius: BorderRadius.circular(
+                              AppStyles.radiusS,
+                            ),
+                            border: Border.all(color: AppColors.border),
+                          ),
+                          child: Text(
+                            _forecastResult.isEmpty
+                                ? '预测结果将显示在这里'
+                                : _forecastResult,
+                            style: AppStyles.bodyMedium,
+                          ),
                         ),
                       ),
-                    ),
             ),
-            
-            if (!_isGenerating && _forecastResult.isNotEmpty && !_forecastResult.startsWith('预测生成失败')) ...[
+
+            if (!_isGenerating &&
+                _forecastResult.isNotEmpty &&
+                !_forecastResult.startsWith('预测生成失败')) ...[
               const SizedBox(height: AppStyles.spacingM),
               Row(
                 children: [
@@ -864,7 +902,8 @@ class __ForecastDialogState extends State<_ForecastDialog> {
                   ),
                 ],
               ),
-            ] else if (!_isGenerating && _forecastResult.startsWith('预测生成失败')) ...[
+            ] else if (!_isGenerating &&
+                _forecastResult.startsWith('预测生成失败')) ...[
               const SizedBox(height: AppStyles.spacingM),
               SizedBox(
                 width: double.infinity,
@@ -888,10 +927,10 @@ class __ForecastDialogState extends State<_ForecastDialog> {
 
     try {
       final apiService = await ApiServiceManager.getApiInstance();
-      
+
       // API服务已包含内置重试机制，不需要额外超时
       final result = await apiService.generateForecast(widget.dayMaster);
-      
+
       setState(() {
         _forecastResult = result;
       });
@@ -904,7 +943,7 @@ class __ForecastDialogState extends State<_ForecastDialog> {
       } else {
         errorMessage = '预测生成失败：${e.toString()}';
       }
-      
+
       setState(() {
         _forecastResult = errorMessage;
       });
@@ -918,34 +957,47 @@ class __ForecastDialogState extends State<_ForecastDialog> {
   Future<void> _saveForecast() async {
     if (_forecastResult.isEmpty || _forecastResult.startsWith('预测生成失败')) return;
 
-    try {
-      final analysis = AnalysisHistory(
-        id: DateTime.now().millisecondsSinceEpoch,
-        type: 'forecast',
-        result: _forecastResult,
-        functionName: '未来五年预测',
-        createTime: DateTime.now().toIso8601String(),
-      );
+    final result = await showDialog<String>(
+      context: context,
+      builder:
+          (context) => SaveAnalysisDialog(
+            functionName: '未来五年预测',
+            defaultNote: widget.baziInfo.name,
+          ),
+    );
 
-      await StorageService.saveAnalysisToHistory(analysis);
-      
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('预测结果已保存到历史记录'),
-            behavior: SnackBarBehavior.floating,
-          ),
+    if (result != null && mounted) {
+      try {
+        final analysis = AnalysisHistory(
+          id: DateTime.now().millisecondsSinceEpoch,
+          type: 'forecast',
+          result: _forecastResult,
+          functionName: '未来五年预测',
+          createTime: DateTime.now().toIso8601String(),
+          baziInfo: widget.baziInfo,
+          userNote: result.trim().isEmpty ? null : result.trim(),
         );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('保存失败: $e'),
-            backgroundColor: Colors.red,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+
+        await StorageService.saveAnalysisToHistory(analysis);
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('预测结果已保存到历史记录'),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('保存失败: $e'),
+              backgroundColor: Colors.red,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
       }
     }
   }
@@ -962,7 +1014,8 @@ class _CharacterAnalogyDialog extends StatefulWidget {
   });
 
   @override
-  State<_CharacterAnalogyDialog> createState() => __CharacterAnalogyDialogState();
+  State<_CharacterAnalogyDialog> createState() =>
+      __CharacterAnalogyDialogState();
 }
 
 class __CharacterAnalogyDialogState extends State<_CharacterAnalogyDialog> {
@@ -1003,37 +1056,44 @@ class __CharacterAnalogyDialogState extends State<_CharacterAnalogyDialog> {
               ],
             ),
             const SizedBox(height: AppStyles.spacingM),
-            
+
             Expanded(
-              child: _isGenerating
-                  ? const Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          CircularProgressIndicator(),
-                          SizedBox(height: AppStyles.spacingM),
-                          Text('正在寻找合适的文学人物...'),
-                        ],
-                      ),
-                    )
-                  : SingleChildScrollView(
-                      child: Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(AppStyles.spacingM),
-                        decoration: BoxDecoration(
-                          color: AppColors.backgroundLight,
-                          borderRadius: BorderRadius.circular(AppStyles.radiusS),
-                          border: Border.all(color: AppColors.border),
+              child:
+                  _isGenerating
+                      ? const Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            CircularProgressIndicator(),
+                            SizedBox(height: AppStyles.spacingM),
+                            Text('正在寻找合适的文学人物...'),
+                          ],
                         ),
-                        child: Text(
-                          _analogyResult.isEmpty ? '人物比喻将显示在这里' : _analogyResult,
-                          style: AppStyles.bodyMedium,
+                      )
+                      : SingleChildScrollView(
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(AppStyles.spacingM),
+                          decoration: BoxDecoration(
+                            color: AppColors.backgroundLight,
+                            borderRadius: BorderRadius.circular(
+                              AppStyles.radiusS,
+                            ),
+                            border: Border.all(color: AppColors.border),
+                          ),
+                          child: Text(
+                            _analogyResult.isEmpty
+                                ? '人物比喻将显示在这里'
+                                : _analogyResult,
+                            style: AppStyles.bodyMedium,
+                          ),
                         ),
                       ),
-                    ),
             ),
-            
-            if (!_isGenerating && _analogyResult.isNotEmpty && !_analogyResult.startsWith('人物比喻生成失败')) ...[
+
+            if (!_isGenerating &&
+                _analogyResult.isNotEmpty &&
+                !_analogyResult.startsWith('人物比喻生成失败')) ...[
               const SizedBox(height: AppStyles.spacingM),
               Row(
                 children: [
@@ -1056,7 +1116,8 @@ class __CharacterAnalogyDialogState extends State<_CharacterAnalogyDialog> {
                   ),
                 ],
               ),
-            ] else if (!_isGenerating && _analogyResult.startsWith('人物比喻生成失败')) ...[
+            ] else if (!_isGenerating &&
+                _analogyResult.startsWith('人物比喻生成失败')) ...[
               const SizedBox(height: AppStyles.spacingM),
               SizedBox(
                 width: double.infinity,
@@ -1080,10 +1141,10 @@ class __CharacterAnalogyDialogState extends State<_CharacterAnalogyDialog> {
 
     try {
       final apiService = await ApiServiceManager.getApiInstance();
-      
+
       // API服务已包含内置重试机制，不需要额外超时
       final result = await apiService.generateCharacterAnalogy();
-      
+
       setState(() {
         _analogyResult = result;
       });
@@ -1096,7 +1157,7 @@ class __CharacterAnalogyDialogState extends State<_CharacterAnalogyDialog> {
       } else {
         errorMessage = '人物比喻生成失败：${e.toString()}';
       }
-      
+
       setState(() {
         _analogyResult = errorMessage;
       });
@@ -1110,34 +1171,47 @@ class __CharacterAnalogyDialogState extends State<_CharacterAnalogyDialog> {
   Future<void> _saveAnalogy() async {
     if (_analogyResult.isEmpty || _analogyResult.startsWith('人物比喻生成失败')) return;
 
-    try {
-      final analysis = AnalysisHistory(
-        id: DateTime.now().millisecondsSinceEpoch,
-        type: 'literary_character',
-        result: _analogyResult,
-        functionName: '文学人物比喻',
-        createTime: DateTime.now().toIso8601String(),
-      );
+    final result = await showDialog<String>(
+      context: context,
+      builder:
+          (context) => SaveAnalysisDialog(
+            functionName: '文学人物比喻',
+            defaultNote: widget.baziInfo.name,
+          ),
+    );
 
-      await StorageService.saveAnalysisToHistory(analysis);
-      
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('比喻结果已保存到历史记录'),
-            behavior: SnackBarBehavior.floating,
-          ),
+    if (result != null && mounted) {
+      try {
+        final analysis = AnalysisHistory(
+          id: DateTime.now().millisecondsSinceEpoch,
+          type: 'literary_character',
+          result: _analogyResult,
+          functionName: '文学人物比喻',
+          createTime: DateTime.now().toIso8601String(),
+          baziInfo: widget.baziInfo,
+          userNote: result.trim().isEmpty ? null : result.trim(),
         );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('保存失败: $e'),
-            backgroundColor: Colors.red,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+
+        await StorageService.saveAnalysisToHistory(analysis);
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('比喻结果已保存到历史记录'),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('保存失败: $e'),
+              backgroundColor: Colors.red,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
       }
     }
   }
@@ -1188,16 +1262,22 @@ class _CaseSelectionDialog extends StatelessWidget {
                     subtitle: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('${caseItem.baziInfo.birthDate} ${caseItem.baziInfo.birthTime}'),
-                        Text(caseItem.formattedCreateTime, 
-                             style: AppStyles.bodySmall.copyWith(color: AppColors.textSecondary)),
+                        Text(
+                          '${caseItem.baziInfo.birthDate} ${caseItem.baziInfo.birthTime}',
+                        ),
+                        Text(
+                          caseItem.formattedCreateTime,
+                          style: AppStyles.bodySmall.copyWith(
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
                       ],
                     ),
                     leading: CircleAvatar(
                       backgroundColor: AppColors.primaryLight,
                       child: Text(
-                        caseItem.baziInfo.name?.isNotEmpty == true 
-                            ? caseItem.baziInfo.name![0] 
+                        caseItem.baziInfo.name?.isNotEmpty == true
+                            ? caseItem.baziInfo.name![0]
                             : '八',
                         style: const TextStyle(color: Colors.white),
                       ),

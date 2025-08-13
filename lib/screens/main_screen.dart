@@ -14,7 +14,8 @@ class MainScreen extends StatefulWidget {
 
 class _MainScreenState extends State<MainScreen> {
   int _currentIndex = 0;
-  final GlobalKey<HistoryScreenState> _historyScreenKey = GlobalKey<HistoryScreenState>();
+  final GlobalKey<HistoryScreenState> _historyScreenKey =
+      GlobalKey<HistoryScreenState>();
 
   late final List<Widget> _screens;
 
@@ -23,7 +24,7 @@ class _MainScreenState extends State<MainScreen> {
     super.initState();
     _screens = [
       const BaziInputScreen(),
-      const AssistantScreen(), 
+      const AssistantScreen(),
       const WorkshopScreen(),
       HistoryScreen(key: _historyScreenKey),
     ];
@@ -32,10 +33,7 @@ class _MainScreenState extends State<MainScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: IndexedStack(
-        index: _currentIndex,
-        children: _screens,
-      ),
+      body: IndexedStack(index: _currentIndex, children: _screens),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           color: Colors.white,

@@ -37,16 +37,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _loadSettings() async {
     if (!mounted) return;
-    
+
     setState(() {
       _isLoading = true;
     });
 
     try {
       final settings = await StorageService.getAppSettings();
-      
+
       if (!mounted) return;
-      
+
       setState(() {
         _apiKeyController.text = settings['apiKey'] ?? '';
         _offlineMode = settings['offlineMode'] ?? false;
@@ -71,7 +71,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _saveSettings() async {
     if (!mounted) return;
-    
+
     setState(() {
       _isLoading = true;
     });
@@ -186,17 +186,18 @@ ${!isUsingRealApi ? '❌ 当前使用模拟API' : '✅ 当前使用真实API'}
       apiService.setApiKey('test-key'); // 使用测试密钥
 
       // 尝试访问API端点来测试网络连接
-      final response = await http.get(
-        Uri.parse('https://api.deepseek.com/v1/models'),
-        headers: {
-          'Authorization': 'Bearer test-key',
-        },
-      ).timeout(const Duration(seconds: 10));
+      final response = await http
+          .get(
+            Uri.parse('https://api.deepseek.com/v1/models'),
+            headers: {'Authorization': 'Bearer test-key'},
+          )
+          .timeout(const Duration(seconds: 10));
 
       // 任何响应都表示网络连接正常（包括401未授权）
       if (response.statusCode == 401) {
         setState(() {
-          _apiTestResult = '✅ 网络连接正常！可以访问DeepSeek API服务器\n（收到401响应表示服务器可达，但需要有效的API密钥）';
+          _apiTestResult =
+              '✅ 网络连接正常！可以访问DeepSeek API服务器\n（收到401响应表示服务器可达，但需要有效的API密钥）';
         });
       } else if (response.statusCode == 200) {
         setState(() {
@@ -210,16 +211,23 @@ ${!isUsingRealApi ? '❌ 当前使用模拟API' : '✅ 当前使用真实API'}
     } catch (error) {
       setState(() {
         final errorStr = error.toString();
-        if (errorStr.contains('TimeoutException') || errorStr.contains('timeout')) {
-          _apiTestResult = '❌ 网络连接超时\n\n可能的解决方案：\n• 检查网络连接\n• 使用VPN或科学上网工具\n• 稍后重试';
-        } else if (errorStr.contains('SocketException') || errorStr.contains('Connection refused')) {
-          _apiTestResult = '❌ 无法连接到DeepSeek服务器\n\n可能的解决方案：\n• 检查网络连接\n• 使用科学上网工具\n• 检查防火墙设置';
+        if (errorStr.contains('TimeoutException') ||
+            errorStr.contains('timeout')) {
+          _apiTestResult =
+              '❌ 网络连接超时\n\n可能的解决方案：\n• 检查网络连接\n• 使用VPN或科学上网工具\n• 稍后重试';
+        } else if (errorStr.contains('SocketException') ||
+            errorStr.contains('Connection refused')) {
+          _apiTestResult =
+              '❌ 无法连接到DeepSeek服务器\n\n可能的解决方案：\n• 检查网络连接\n• 使用科学上网工具\n• 检查防火墙设置';
         } else if (errorStr.contains('HandshakeException')) {
           _apiTestResult = '❌ SSL连接失败\n\n可能的解决方案：\n• 检查系统时间是否正确\n• 检查网络安全设置';
-        } else if (errorStr.contains('ClientException') || errorStr.contains('CORS')) {
-          _apiTestResult = '⚠️ 浏览器安全限制\n\n这是正常的浏览器安全机制。\n实际的API调用会通过不同的方式处理。\n\n建议：直接测试API密钥功能。';
+        } else if (errorStr.contains('ClientException') ||
+            errorStr.contains('CORS')) {
+          _apiTestResult =
+              '⚠️ 浏览器安全限制\n\n这是正常的浏览器安全机制。\n实际的API调用会通过不同的方式处理。\n\n建议：直接测试API密钥功能。';
         } else {
-          _apiTestResult = '❌ 网络测试失败\n\n错误详情：${errorStr.length > 100 ? '${errorStr.substring(0, 100)}...' : errorStr}';
+          _apiTestResult =
+              '❌ 网络测试失败\n\n错误详情：${errorStr.length > 100 ? '${errorStr.substring(0, 100)}...' : errorStr}';
         }
       });
     } finally {
@@ -254,7 +262,8 @@ ${!isUsingRealApi ? '❌ 当前使用模拟API' : '✅ 当前使用真实API'}
         if (mounted && _isTestingApi) {
           setState(() {
             _isTestingApi = false;
-            _apiTestResult = 'API测试超时（35秒）\n\n可能的原因：\n• 网络连接不稳定\n• 需要科学上网工具\n• DeepSeek服务器繁忙\n\n建议：稍后重试或启用离线模式';
+            _apiTestResult =
+                'API测试超时（35秒）\n\n可能的原因：\n• 网络连接不稳定\n• 需要科学上网工具\n• DeepSeek服务器繁忙\n\n建议：稍后重试或启用离线模式';
           });
         }
       });
@@ -283,16 +292,20 @@ ${!isUsingRealApi ? '❌ 当前使用模拟API' : '✅ 当前使用真实API'}
 
       if (mounted) {
         setState(() {
-          _apiTestResult = '网络连接正常，正在测试API...\n\n正在发送测试请求到DeepSeek服务器\n请耐心等待（最多30秒）';
+          _apiTestResult =
+              '网络连接正常，正在测试API...\n\n正在发送测试请求到DeepSeek服务器\n请耐心等待（最多30秒）';
         });
       }
 
       // 发送简单的测试请求
       final testMessages = <Map<String, String>>[
-        {'role': 'user', 'content': '你好，请简单回复'}
+        {'role': 'user', 'content': '你好，请简单回复'},
       ];
 
-      final response = await apiService.testApiConnection(testMessages, maxTokens: 50);
+      final response = await apiService.testApiConnection(
+        testMessages,
+        maxTokens: 50,
+      );
 
       // 取消超时定时器
       _testTimer?.cancel();
@@ -300,7 +313,8 @@ ${!isUsingRealApi ? '❌ 当前使用模拟API' : '✅ 当前使用真实API'}
       if (mounted) {
         if (response.isNotEmpty) {
           setState(() {
-            _apiTestResult = '✅ API测试成功！\n\n🔗 连接状态：正常\n🔑 API密钥：有效\n📡 服务器响应：正常\n\n响应内容：\n${response.length > 100 ? '${response.substring(0, 100)}...' : response}';
+            _apiTestResult =
+                '✅ API测试成功！\n\n🔗 连接状态：正常\n🔑 API密钥：有效\n📡 服务器响应：正常\n\n响应内容：\n${response.length > 100 ? '${response.substring(0, 100)}...' : response}';
           });
         } else {
           setState(() {
@@ -311,21 +325,26 @@ ${!isUsingRealApi ? '❌ 当前使用模拟API' : '✅ 当前使用真实API'}
     } catch (error) {
       String errorMessage = error.toString();
 
-      if (errorMessage.contains('401') || errorMessage.contains('Invalid API key')) {
+      if (errorMessage.contains('401') ||
+          errorMessage.contains('Invalid API key')) {
         errorMessage = 'API密钥无效，请检查密钥是否正确';
       } else if (errorMessage.contains('403')) {
         errorMessage = 'API密钥权限不足或已过期';
       } else if (errorMessage.contains('429')) {
         errorMessage = 'API调用频率超限，请稍后重试';
-      } else if (errorMessage.contains('TimeoutException') || errorMessage.contains('timeout')) {
-        errorMessage = 'API调用超时（30秒）\n\n可能的原因：\n• 网络连接不稳定\n• 需要科学上网工具\n• DeepSeek服务器响应慢\n\n建议：\n• 检查网络连接\n• 使用VPN或科学上网工具\n• 稍后重试';
-      } else if (errorMessage.contains('SocketException') || errorMessage.contains('Connection refused')) {
+      } else if (errorMessage.contains('TimeoutException') ||
+          errorMessage.contains('timeout')) {
+        errorMessage =
+            'API调用超时（30秒）\n\n可能的原因：\n• 网络连接不稳定\n• 需要科学上网工具\n• DeepSeek服务器响应慢\n\n建议：\n• 检查网络连接\n• 使用VPN或科学上网工具\n• 稍后重试';
+      } else if (errorMessage.contains('SocketException') ||
+          errorMessage.contains('Connection refused')) {
         errorMessage = '无法连接到DeepSeek服务器\n\n可能需要科学上网工具访问';
       } else if (errorMessage.contains('HandshakeException')) {
         errorMessage = 'SSL连接失败，请检查网络设置';
       } else if (errorMessage.contains('FormatException')) {
         errorMessage = 'API响应格式错误';
-      } else if (errorMessage.contains('ClientException') || errorMessage.contains('CORS')) {
+      } else if (errorMessage.contains('ClientException') ||
+          errorMessage.contains('CORS')) {
         errorMessage = '浏览器安全限制（CORS）\n这是正常现象，不影响实际功能使用';
       }
 
@@ -347,21 +366,22 @@ ${!isUsingRealApi ? '❌ 当前使用模拟API' : '✅ 当前使用真实API'}
   Future<void> _clearAllData() async {
     final result = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('确认清空'),
-        content: const Text('确定要清空所有数据吗？此操作不可撤销。'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('取消'),
+      builder:
+          (context) => AlertDialog(
+            title: const Text('确认清空'),
+            content: const Text('确定要清空所有数据吗？此操作不可撤销。'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: const Text('取消'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+                child: const Text('确定'),
+              ),
+            ],
           ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
-            child: const Text('确定'),
-          ),
-        ],
-      ),
     );
 
     if (result == true) {
@@ -371,7 +391,7 @@ ${!isUsingRealApi ? '❌ 当前使用模拟API' : '✅ 当前使用真实API'}
 
       try {
         await StorageService.clearAllData();
-        
+
         // 重置表单
         _apiKeyController.clear();
         setState(() {
@@ -439,15 +459,9 @@ ${!isUsingRealApi ? '❌ 当前使用模拟API' : '✅ 当前使用真实API'}
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'API 设置',
-                      style: AppStyles.titleMedium,
-                    ),
+                    const Text('API 设置', style: AppStyles.titleMedium),
                     const SizedBox(height: AppStyles.spacingM),
-                    const Text(
-                      'DeepSeek API 密钥',
-                      style: AppStyles.labelStyle,
-                    ),
+                    const Text('DeepSeek API 密钥', style: AppStyles.labelStyle),
                     const SizedBox(height: AppStyles.spacingS),
                     TextField(
                       controller: _apiKeyController,
@@ -487,36 +501,50 @@ ${!isUsingRealApi ? '❌ 当前使用模拟API' : '✅ 当前使用真实API'}
                       children: [
                         Expanded(
                           child: ElevatedButton(
-                            onPressed: (_isTestingApi || _isLoading) 
-                                ? null 
-                                : _testNetworkConnection,
+                            onPressed:
+                                (_isTestingApi || _isLoading)
+                                    ? null
+                                    : _testNetworkConnection,
                             style: AppStyles.secondaryButtonStyle.copyWith(
-                              backgroundColor: WidgetStateProperty.all(AppColors.warning.withValues(alpha: 0.1)),
-                              foregroundColor: WidgetStateProperty.all(AppColors.warning),
+                              backgroundColor: WidgetStateProperty.all(
+                                AppColors.warning.withValues(alpha: 0.1),
+                              ),
+                              foregroundColor: WidgetStateProperty.all(
+                                AppColors.warning,
+                              ),
                             ),
-                            child: _isTestingApi
-                                ? const SizedBox(
-                                    width: 16,
-                                    height: 16,
-                                    child: CircularProgressIndicator(strokeWidth: 2),
-                                  )
-                                : const Text('测试网络'),
+                            child:
+                                _isTestingApi
+                                    ? const SizedBox(
+                                      width: 16,
+                                      height: 16,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                    : const Text('测试网络'),
                           ),
                         ),
                         const SizedBox(width: AppStyles.spacingS),
                         Expanded(
                           child: ElevatedButton(
-                            onPressed: (_isTestingApi || _isLoading || _apiKeyController.text.trim().isEmpty)
-                                ? null
-                                : _testApiKey,
+                            onPressed:
+                                (_isTestingApi ||
+                                        _isLoading ||
+                                        _apiKeyController.text.trim().isEmpty)
+                                    ? null
+                                    : _testApiKey,
                             style: AppStyles.secondaryButtonStyle,
-                            child: _isTestingApi
-                                ? const SizedBox(
-                                    width: 16,
-                                    height: 16,
-                                    child: CircularProgressIndicator(strokeWidth: 2),
-                                  )
-                                : const Text('测试API'),
+                            child:
+                                _isTestingApi
+                                    ? const SizedBox(
+                                      width: 16,
+                                      height: 16,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                    : const Text('测试API'),
                           ),
                         ),
                       ],
@@ -528,7 +556,9 @@ ${!isUsingRealApi ? '❌ 当前使用模拟API' : '✅ 当前使用真实API'}
                       child: ElevatedButton(
                         onPressed: _isLoading ? null : _debugApiStatus,
                         style: AppStyles.secondaryButtonStyle.copyWith(
-                          backgroundColor: WidgetStateProperty.all(Colors.blue.withValues(alpha: 0.1)),
+                          backgroundColor: WidgetStateProperty.all(
+                            Colors.blue.withValues(alpha: 0.1),
+                          ),
                           foregroundColor: WidgetStateProperty.all(Colors.blue),
                         ),
                         child: const Text('🔍 调试API状态'),
@@ -541,25 +571,30 @@ ${!isUsingRealApi ? '❌ 当前使用模拟API' : '✅ 当前使用真实API'}
                         width: double.infinity,
                         padding: const EdgeInsets.all(AppStyles.spacingM),
                         decoration: BoxDecoration(
-                          color: _apiTestResult!.contains('成功') 
-                              ? AppColors.success.withValues(alpha: 0.1)
-                              : AppColors.danger.withValues(alpha: 0.1),
+                          color:
+                              _apiTestResult!.contains('成功')
+                                  ? AppColors.success.withValues(alpha: 0.1)
+                                  : AppColors.danger.withValues(alpha: 0.1),
                           border: Border.all(
-                            color: _apiTestResult!.contains('成功') 
-                                ? AppColors.success 
-                                : AppColors.danger,
+                            color:
+                                _apiTestResult!.contains('成功')
+                                    ? AppColors.success
+                                    : AppColors.danger,
                           ),
-                          borderRadius: BorderRadius.circular(AppStyles.radiusM),
+                          borderRadius: BorderRadius.circular(
+                            AppStyles.radiusM,
+                          ),
                         ),
                         child: Row(
                           children: [
                             Icon(
-                              _apiTestResult!.contains('成功') 
-                                  ? Icons.check_circle 
+                              _apiTestResult!.contains('成功')
+                                  ? Icons.check_circle
                                   : Icons.error,
-                              color: _apiTestResult!.contains('成功') 
-                                  ? AppColors.success 
-                                  : AppColors.danger,
+                              color:
+                                  _apiTestResult!.contains('成功')
+                                      ? AppColors.success
+                                      : AppColors.danger,
                               size: 20,
                             ),
                             const SizedBox(width: AppStyles.spacingS),
@@ -567,9 +602,10 @@ ${!isUsingRealApi ? '❌ 当前使用模拟API' : '✅ 当前使用真实API'}
                               child: Text(
                                 _apiTestResult!,
                                 style: TextStyle(
-                                  color: _apiTestResult!.contains('成功') 
-                                      ? AppColors.success 
-                                      : AppColors.danger,
+                                  color:
+                                      _apiTestResult!.contains('成功')
+                                          ? AppColors.success
+                                          : AppColors.danger,
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),
@@ -595,10 +631,7 @@ ${!isUsingRealApi ? '❌ 当前使用模拟API' : '✅ 当前使用真实API'}
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                '离线模式',
-                                style: AppStyles.labelStyle,
-                              ),
+                              Text('离线模式', style: AppStyles.labelStyle),
                               Text(
                                 '启用后将使用模拟数据进行演示',
                                 style: AppStyles.bodySmall,
@@ -625,10 +658,7 @@ ${!isUsingRealApi ? '❌ 当前使用模拟API' : '✅ 当前使用真实API'}
                       children: [
                         Icon(Icons.help_outline, color: AppColors.primary),
                         SizedBox(width: AppStyles.spacingS),
-                        Text(
-                          '连接问题解决指南',
-                          style: AppStyles.titleMedium,
-                        ),
+                        Text('连接问题解决指南', style: AppStyles.titleMedium),
                       ],
                     ),
                     const SizedBox(height: AppStyles.spacingM),
@@ -638,7 +668,10 @@ ${!isUsingRealApi ? '❌ 当前使用模拟API' : '✅ 当前使用真实API'}
                     ),
                     const SizedBox(height: AppStyles.spacingS),
                     _buildSolutionItem('1. 检查API密钥', '确保API密钥正确且有效'),
-                    _buildSolutionItem('2. 网络连接测试显示CORS错误', '这是浏览器的正常安全机制，不影响实际功能'),
+                    _buildSolutionItem(
+                      '2. 网络连接测试显示CORS错误',
+                      '这是浏览器的正常安全机制，不影响实际功能',
+                    ),
                     _buildSolutionItem('3. 使用科学上网工具', 'DeepSeek API可能需要科学上网访问'),
                     _buildSolutionItem('4. 直接测试API密钥', '点击"测试API"按钮验证密钥是否有效'),
                     _buildSolutionItem('5. 稍后重试', '服务器可能暂时繁忙'),
@@ -685,19 +718,13 @@ ${!isUsingRealApi ? '❌ 当前使用模拟API' : '✅ 当前使用真实API'}
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      '应用信息',
-                      style: AppStyles.titleMedium,
-                    ),
+                    const Text('应用信息', style: AppStyles.titleMedium),
                     const SizedBox(height: AppStyles.spacingM),
                     _buildInfoRow('应用名称', '八字算命'),
                     _buildInfoRow('版本号', '1.0.0'),
                     _buildInfoRow('开发者', 'Flutter Team'),
                     const SizedBox(height: AppStyles.spacingM),
-                    const Text(
-                      '说明',
-                      style: AppStyles.labelStyle,
-                    ),
+                    const Text('说明', style: AppStyles.labelStyle),
                     const SizedBox(height: AppStyles.spacingS),
                     const Text(
                       '这是一个基于传统八字命理学的智能分析应用，提供专业的命理分析和人生指导建议。',
@@ -716,10 +743,7 @@ ${!isUsingRealApi ? '❌ 当前使用模拟API' : '✅ 当前使用真实API'}
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      '数据管理',
-                      style: AppStyles.titleMedium,
-                    ),
+                    const Text('数据管理', style: AppStyles.titleMedium),
                     const SizedBox(height: AppStyles.spacingM),
                     const Text(
                       '所有数据均存储在本地设备上，不会上传到服务器。',
@@ -746,13 +770,14 @@ ${!isUsingRealApi ? '❌ 当前使用模拟API' : '✅ 当前使用真实API'}
                 child: ElevatedButton(
                   onPressed: _isLoading ? null : _saveSettings,
                   style: AppStyles.primaryButtonStyle,
-                  child: _isLoading
-                      ? const SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Text('保存设置'),
+                  child:
+                      _isLoading
+                          ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                          : const Text('保存设置'),
                 ),
               ),
 
@@ -779,12 +804,7 @@ ${!isUsingRealApi ? '❌ 当前使用模拟API' : '✅ 当前使用真实API'}
               ),
             ),
           ),
-          Expanded(
-            child: Text(
-              value,
-              style: AppStyles.bodyMedium,
-            ),
-          ),
+          Expanded(child: Text(value, style: AppStyles.bodyMedium)),
         ],
       ),
     );

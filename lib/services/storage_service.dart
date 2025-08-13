@@ -35,13 +35,14 @@ class StorageService {
   }
 
   /// 保存八字案例到历史记录
-  static Future<void> saveBaziToHistory(BaziInfo baziInfo, {
+  static Future<void> saveBaziToHistory(
+    BaziInfo baziInfo, {
     String? baziAnalysis,
     String? note,
   }) async {
     final prefs = await SharedPreferences.getInstance();
     final historyJson = prefs.getString(_baziHistoryKey);
-    
+
     List<Map<String, dynamic>> history = [];
     if (historyJson != null) {
       try {
@@ -70,7 +71,7 @@ class StorageService {
   static Future<List<Map<String, dynamic>>> getBaziHistory() async {
     final prefs = await SharedPreferences.getInstance();
     final historyJson = prefs.getString(_baziHistoryKey);
-    
+
     if (historyJson != null) {
       try {
         final decoded = jsonDecode(historyJson);
@@ -88,7 +89,7 @@ class StorageService {
   static Future<void> saveAnalysisToHistory(AnalysisHistory analysis) async {
     final prefs = await SharedPreferences.getInstance();
     final historyJson = prefs.getString(_analysisHistoryKey);
-    
+
     List<Map<String, dynamic>> history = [];
     if (historyJson != null) {
       try {
@@ -109,13 +110,16 @@ class StorageService {
   static Future<List<AnalysisHistory>> getAnalysisHistory() async {
     final prefs = await SharedPreferences.getInstance();
     final historyJson = prefs.getString(_analysisHistoryKey);
-    
+
     if (historyJson != null) {
       try {
         final decoded = jsonDecode(historyJson);
         if (decoded is List) {
           return decoded
-              .map((item) => AnalysisHistory.fromJson(Map<String, dynamic>.from(item)))
+              .map(
+                (item) =>
+                    AnalysisHistory.fromJson(Map<String, dynamic>.from(item)),
+              )
               .toList();
         }
       } catch (e) {
@@ -141,7 +145,10 @@ class StorageService {
     if (index >= 0 && index < history.length) {
       history.removeAt(index);
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_analysisHistoryKey, jsonEncode(history.map((h) => h.toJson()).toList()));
+      await prefs.setString(
+        _analysisHistoryKey,
+        jsonEncode(history.map((h) => h.toJson()).toList()),
+      );
     }
   }
 
@@ -155,7 +162,7 @@ class StorageService {
   static Future<Map<String, dynamic>> getAppSettings() async {
     final prefs = await SharedPreferences.getInstance();
     final settingsJson = prefs.getString(_appSettingsKey);
-    
+
     if (settingsJson != null) {
       try {
         final decoded = jsonDecode(settingsJson);
@@ -186,15 +193,15 @@ class StorageService {
     if (await isFirstLaunch()) {
       // 初始化空的历史记录
       final prefs = await SharedPreferences.getInstance();
-      
+
       if (!prefs.containsKey(_baziHistoryKey)) {
         await prefs.setString(_baziHistoryKey, jsonEncode([]));
       }
-      
+
       if (!prefs.containsKey(_analysisHistoryKey)) {
         await prefs.setString(_analysisHistoryKey, jsonEncode([]));
       }
-      
+
       if (!prefs.containsKey(_customFunctionsKey)) {
         await prefs.setString(_customFunctionsKey, jsonEncode([]));
       }
@@ -220,7 +227,7 @@ class StorageService {
   static Future<void> saveBaziCase(SavedBaziCase baziCase) async {
     final prefs = await SharedPreferences.getInstance();
     final casesJson = prefs.getString(_savedCasesKey);
-    
+
     List<Map<String, dynamic>> cases = [];
     if (casesJson != null) {
       try {
@@ -234,7 +241,9 @@ class StorageService {
     }
 
     // 检查是否已存在相同ID的案例
-    final existingIndex = cases.indexWhere((caseData) => caseData['id'] == baziCase.id);
+    final existingIndex = cases.indexWhere(
+      (caseData) => caseData['id'] == baziCase.id,
+    );
     if (existingIndex != -1) {
       // 更新existing案例
       cases[existingIndex] = baziCase.toJson();
@@ -250,7 +259,7 @@ class StorageService {
   static Future<List<SavedBaziCase>> getSavedBaziCases() async {
     final prefs = await SharedPreferences.getInstance();
     final casesJson = prefs.getString(_savedCasesKey);
-    
+
     if (casesJson != null) {
       try {
         final decoded = jsonDecode(casesJson);
@@ -271,7 +280,7 @@ class StorageService {
   static Future<void> deleteBaziCase(int caseId) async {
     final prefs = await SharedPreferences.getInstance();
     final casesJson = prefs.getString(_savedCasesKey);
-    
+
     if (casesJson != null) {
       try {
         final decoded = jsonDecode(casesJson);
@@ -290,7 +299,7 @@ class StorageService {
   static Future<void> saveCustomPlugin(CustomPlugin plugin) async {
     final prefs = await SharedPreferences.getInstance();
     final pluginsJson = prefs.getString(_customPluginsKey);
-    
+
     List<Map<String, dynamic>> plugins = [];
     if (pluginsJson != null) {
       try {
@@ -304,7 +313,9 @@ class StorageService {
     }
 
     // 检查是否已存在相同ID的插件
-    final existingIndex = plugins.indexWhere((pluginData) => pluginData['id'] == plugin.id);
+    final existingIndex = plugins.indexWhere(
+      (pluginData) => pluginData['id'] == plugin.id,
+    );
     if (existingIndex != -1) {
       // 更新existing插件
       plugins[existingIndex] = plugin.toJson();
@@ -320,7 +331,7 @@ class StorageService {
   static Future<List<CustomPlugin>> getCustomPlugins() async {
     final prefs = await SharedPreferences.getInstance();
     final pluginsJson = prefs.getString(_customPluginsKey);
-    
+
     if (pluginsJson != null) {
       try {
         final decoded = jsonDecode(pluginsJson);
@@ -341,7 +352,7 @@ class StorageService {
   static Future<void> deleteCustomPlugin(int pluginId) async {
     final prefs = await SharedPreferences.getInstance();
     final pluginsJson = prefs.getString(_customPluginsKey);
-    
+
     if (pluginsJson != null) {
       try {
         final decoded = jsonDecode(pluginsJson);

@@ -1,8 +1,8 @@
 /// 大运信息类
 class DayunInfo {
-  final int index;        // 第几大运（1,2,3...）
-  final int startAge;     // 起始年龄
-  final int endAge;       // 结束年龄
+  final int index; // 第几大运（1,2,3...）
+  final int startAge; // 起始年龄
+  final int endAge; // 结束年龄
   final String tianGanStar; // 天干对应的十神
   final List<String> diZhiStars; // 地支对应的十神列表
 
@@ -17,7 +17,7 @@ class DayunInfo {
 
 /// 流年信息类
 class LiunianInfo {
-  final int year;         // 年份
+  final int year; // 年份
   final String tianGanStar; // 天干对应的十神
   final List<String> diZhiStars; // 地支对应的十神列表
 
@@ -71,7 +71,7 @@ class DeepSeekPrompts {
     required List<String> hourZhiStars,
   }) {
     final genderText = gender == 'male' ? '男' : '女';
-    
+
     return '''
 八字：$yearPillar，$monthPillar，$dayPillar，$hourPillar；$genderText。
 藏干：年干${yearGanStars.join('，')}，年支${yearZhiStars.join('，')}；月干${monthGanStars.join('，')}，月支${monthZhiStars.join('，')}；日支${dayZhiStars.join('，')}；时干${hourGanStars.join('，')}，时支${hourZhiStars.join('，')}。
@@ -80,13 +80,14 @@ class DeepSeekPrompts {
   }
 
   /// 构建大运简评提示词
-  static String buildDayunAnalysisPrompt({
-    required List<DayunInfo> dayunList,
-  }) {
-    final dayunText = dayunList.map((dayun) => 
-      '第${_getOrdinalNumber(dayun.index)}大运 ${dayun.startAge}岁-${dayun.endAge}岁，天干${dayun.tianGanStar}，地支${dayun.diZhiStars.join('，')}。'
-    ).join('\n');
-    
+  static String buildDayunAnalysisPrompt({required List<DayunInfo> dayunList}) {
+    final dayunText = dayunList
+        .map(
+          (dayun) =>
+              '第${_getOrdinalNumber(dayun.index)}大运 ${dayun.startAge}岁-${dayun.endAge}岁，天干${dayun.tianGanStar}，地支${dayun.diZhiStars.join('，')}。',
+        )
+        .join('\n');
+
     return '''
 请继续为这个八字用通俗、简明的语言一句话概括每一个大运，需要兼顾每个大运所对应的年龄段分析以贴合现实。
 $dayunText
@@ -101,20 +102,21 @@ $dayunText
   }) {
     final tagsText = selectedTags.join('，');
     final careerText = customCareer ?? '';
-    
+
     return '''
 命主目前 ${age}岁，$tagsText，$careerText，请你分析一下当前状况这个八字可能拥有的人生困惑与对应建议。
 ''';
   }
 
   /// 构建流年近况分析提示词
-  static String buildForecastPrompt({
-    required List<LiunianInfo> liunianList,
-  }) {
-    final liunianText = liunianList.map((liunian) => 
-      '${liunian.year}年流年年干${liunian.tianGanStar}，年支${liunian.diZhiStars.join('，')}'
-    ).join('\n');
-    
+  static String buildForecastPrompt({required List<LiunianInfo> liunianList}) {
+    final liunianText = liunianList
+        .map(
+          (liunian) =>
+              '${liunian.year}年流年年干${liunian.tianGanStar}，年支${liunian.diZhiStars.join('，')}',
+        )
+        .join('\n');
+
     return '''
 命主今年 $liunianText
 请你用简明通俗的语言分析每一年流年的主题、可能出现的状况与对应的建议。
@@ -129,26 +131,35 @@ $dayunText
   }
 
   /// 构建自定义功能提示词
-  static String buildCustomFunctionPrompt({
-    required String customPrompt,
-  }) {
+  static String buildCustomFunctionPrompt({required String customPrompt}) {
     return customPrompt;
   }
 
   /// 获取序数词
   static String _getOrdinalNumber(int index) {
     switch (index) {
-      case 1: return '一';
-      case 2: return '二';
-      case 3: return '三';
-      case 4: return '四';
-      case 5: return '五';
-      case 6: return '六';
-      case 7: return '七';
-      case 8: return '八';
-      case 9: return '九';
-      case 10: return '十';
-      default: return index.toString();
+      case 1:
+        return '一';
+      case 2:
+        return '二';
+      case 3:
+        return '三';
+      case 4:
+        return '四';
+      case 5:
+        return '五';
+      case 6:
+        return '六';
+      case 7:
+        return '七';
+      case 8:
+        return '八';
+      case 9:
+        return '九';
+      case 10:
+        return '十';
+      default:
+        return index.toString();
     }
   }
 }

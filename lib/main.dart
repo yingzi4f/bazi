@@ -7,10 +7,10 @@ import 'constants/app_styles.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  
+
   // 初始化应用数据
   await StorageService.initDefaultData();
-  
+
   runApp(const BaziApp());
 }
 
@@ -26,27 +26,21 @@ class BaziApp extends StatelessWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      supportedLocales: const [
-        Locale('zh', 'CN'),
-        Locale('en', 'US'),
-      ],
+      supportedLocales: const [Locale('zh', 'CN'), Locale('en', 'US')],
       locale: const Locale('zh', 'CN'),
       theme: ThemeData(
-        primarySwatch: MaterialColor(
-          AppColors.primary.hashCode,
-          <int, Color>{
-            50: AppColors.primary.withValues(alpha: 0.1),
-            100: AppColors.primary.withValues(alpha: 0.2),
-            200: AppColors.primary.withValues(alpha: 0.3),
-            300: AppColors.primary.withValues(alpha: 0.4),
-            400: AppColors.primary.withValues(alpha: 0.5),
-            500: AppColors.primary,
-            600: AppColors.primary.withValues(alpha: 0.7),
-            700: AppColors.primary.withValues(alpha: 0.8),
-            800: AppColors.primary.withValues(alpha: 0.9),
-            900: AppColors.primary.withValues(alpha: 1.0),
-          },
-        ),
+        primarySwatch: MaterialColor(AppColors.primary.hashCode, <int, Color>{
+          50: AppColors.primary.withValues(alpha: 0.1),
+          100: AppColors.primary.withValues(alpha: 0.2),
+          200: AppColors.primary.withValues(alpha: 0.3),
+          300: AppColors.primary.withValues(alpha: 0.4),
+          400: AppColors.primary.withValues(alpha: 0.5),
+          500: AppColors.primary,
+          600: AppColors.primary.withValues(alpha: 0.7),
+          700: AppColors.primary.withValues(alpha: 0.8),
+          800: AppColors.primary.withValues(alpha: 0.9),
+          900: AppColors.primary.withValues(alpha: 1.0),
+        }),
         colorScheme: ColorScheme.fromSeed(
           seedColor: AppColors.primary,
           primary: AppColors.primary,

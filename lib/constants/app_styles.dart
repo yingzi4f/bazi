@@ -8,31 +8,31 @@ class AppStyles {
     fontWeight: FontWeight.bold,
     color: AppColors.primary,
   );
-  
+
   static const TextStyle titleMedium = TextStyle(
     fontSize: 20,
     fontWeight: FontWeight.bold,
     color: AppColors.textPrimary,
   );
-  
+
   static const TextStyle titleSmall = TextStyle(
     fontSize: 16,
     fontWeight: FontWeight.w600,
     color: AppColors.textPrimary,
   );
-  
+
   static const TextStyle bodyLarge = TextStyle(
     fontSize: 16,
     color: AppColors.textPrimary,
     height: 1.5,
   );
-  
+
   static const TextStyle bodyMedium = TextStyle(
     fontSize: 14,
     color: AppColors.textSecondary,
     height: 1.4,
   );
-  
+
   static const TextStyle bodySmall = TextStyle(
     fontSize: 12,
     color: AppColors.textLight,
@@ -50,9 +50,7 @@ class AppStyles {
     backgroundColor: AppColors.primary,
     foregroundColor: Colors.white,
     padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(8),
-    ),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
     elevation: 2,
   );
 
@@ -60,9 +58,7 @@ class AppStyles {
     backgroundColor: AppColors.surfaceColor,
     foregroundColor: AppColors.textPrimary,
     padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(8),
-    ),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
     elevation: 1,
   );
 
@@ -70,9 +66,7 @@ class AppStyles {
     backgroundColor: AppColors.danger,
     foregroundColor: Colors.white,
     padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(8),
-    ),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
     elevation: 2,
   );
 

@@ -70,10 +70,7 @@ class _SaveCaseDialogState extends State<SaveCaseDialog> {
       ),
       child: Container(
         padding: const EdgeInsets.all(AppStyles.spacingL),
-        constraints: const BoxConstraints(
-          maxWidth: 400,
-          maxHeight: 600,
-        ),
+        constraints: const BoxConstraints(maxWidth: 400, maxHeight: 600),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -87,10 +84,7 @@ class _SaveCaseDialogState extends State<SaveCaseDialog> {
                   size: 24,
                 ),
                 const SizedBox(width: AppStyles.spacingS),
-                const Text(
-                  '保存八字案例',
-                  style: AppStyles.titleMedium,
-                ),
+                const Text('保存八字案例', style: AppStyles.titleMedium),
                 const Spacer(),
                 IconButton(
                   onPressed: () => Navigator.of(context).pop(),
@@ -100,7 +94,7 @@ class _SaveCaseDialogState extends State<SaveCaseDialog> {
               ],
             ),
             const SizedBox(height: AppStyles.spacingM),
-            
+
             // 基本信息显示
             Container(
               padding: const EdgeInsets.all(AppStyles.spacingM),
@@ -134,7 +128,7 @@ class _SaveCaseDialogState extends State<SaveCaseDialog> {
               ),
             ),
             const SizedBox(height: AppStyles.spacingM),
-            
+
             // 用户笔记输入
             TextField(
               controller: _noteController,
@@ -147,9 +141,10 @@ class _SaveCaseDialogState extends State<SaveCaseDialog> {
               ),
             ),
             const SizedBox(height: AppStyles.spacingM),
-            
+
             // AI分析结果选择
-            if (widget.aiAnalysisResults != null && widget.aiAnalysisResults!.isNotEmpty) ...[
+            if (widget.aiAnalysisResults != null &&
+                widget.aiAnalysisResults!.isNotEmpty) ...[
               Text(
                 '选择要保存的AI分析结果:',
                 style: AppStyles.labelStyle.copyWith(
@@ -162,65 +157,71 @@ class _SaveCaseDialogState extends State<SaveCaseDialog> {
                   constraints: const BoxConstraints(maxHeight: 200),
                   child: SingleChildScrollView(
                     child: Column(
-                      children: widget.aiAnalysisResults!.keys.map((key) {
-                        final analysis = widget.aiAnalysisResults![key]!;
-                        final displayName = _getAnalysisDisplayName(key);
-                        final preview = analysis.length > 50 
-                            ? '${analysis.substring(0, 50)}...' 
-                            : analysis;
-                        
-                        return CheckboxListTile(
-                          title: Text(
-                            displayName,
-                            style: AppStyles.bodyMedium,
-                          ),
-                          subtitle: Text(
-                            preview,
-                            style: AppStyles.bodySmall.copyWith(
-                              color: AppColors.textSecondary,
-                            ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          value: _selectedAnalysis[key] ?? false,
-                          onChanged: (value) {
-                            setState(() {
-                              _selectedAnalysis[key] = value ?? false;
-                            });
-                          },
-                          dense: true,
-                          activeColor: AppColors.primary,
-                        );
-                      }).toList(),
+                      children:
+                          widget.aiAnalysisResults!.keys.map((key) {
+                            final analysis = widget.aiAnalysisResults![key]!;
+                            final displayName = _getAnalysisDisplayName(key);
+                            final preview =
+                                analysis.length > 50
+                                    ? '${analysis.substring(0, 50)}...'
+                                    : analysis;
+
+                            return CheckboxListTile(
+                              title: Text(
+                                displayName,
+                                style: AppStyles.bodyMedium,
+                              ),
+                              subtitle: Text(
+                                preview,
+                                style: AppStyles.bodySmall.copyWith(
+                                  color: AppColors.textSecondary,
+                                ),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              value: _selectedAnalysis[key] ?? false,
+                              onChanged: (value) {
+                                setState(() {
+                                  _selectedAnalysis[key] = value ?? false;
+                                });
+                              },
+                              dense: true,
+                              activeColor: AppColors.primary,
+                            );
+                          }).toList(),
                     ),
                   ),
                 ),
               ),
               const SizedBox(height: AppStyles.spacingM),
             ],
-            
+
             // 按钮区域
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 TextButton(
-                  onPressed: _isLoading ? null : () => Navigator.of(context).pop(),
+                  onPressed:
+                      _isLoading ? null : () => Navigator.of(context).pop(),
                   child: const Text('取消'),
                 ),
                 const SizedBox(width: AppStyles.spacingS),
                 ElevatedButton(
                   onPressed: _isLoading ? null : _saveCaseToStorage,
                   style: AppStyles.primaryButtonStyle,
-                  child: _isLoading
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                          ),
-                        )
-                      : const Text('保存'),
+                  child:
+                      _isLoading
+                          ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                Colors.white,
+                              ),
+                            ),
+                          )
+                          : const Text('保存'),
                 ),
               ],
             ),
@@ -251,10 +252,12 @@ class _SaveCaseDialogState extends State<SaveCaseDialog> {
         id: DateTime.now().millisecondsSinceEpoch,
         baziInfo: widget.baziInfo,
         baziResult: widget.baziResult,
-        userNote: _noteController.text.trim().isEmpty 
-            ? null 
-            : _noteController.text.trim(),
-        aiAnalysisResults: selectedResults?.isEmpty == true ? null : selectedResults,
+        userNote:
+            _noteController.text.trim().isEmpty
+                ? null
+                : _noteController.text.trim(),
+        aiAnalysisResults:
+            selectedResults?.isEmpty == true ? null : selectedResults,
         createTime: DateTime.now().toIso8601String(),
       );
 

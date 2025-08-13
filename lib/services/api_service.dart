@@ -10,7 +10,7 @@ import 'storage_service.dart';
 class DeepSeekApiService {
   static const String baseUrl = 'https://api.deepseek.com/v1';
   static const String model = 'deepseek-chat';
-  
+
   String? _apiKey;
   String? _currentConversationId;
   List<Map<String, String>> _conversationHistory = [];
@@ -53,14 +53,15 @@ class DeepSeekApiService {
   /// 测试网络连接
   Future<bool> testNetworkConnection() async {
     try {
-      final response = await http.get(
-        Uri.parse('$baseUrl/models'),
-        headers: {
-          'Authorization': 'Bearer $_apiKey',
-        },
-      ).timeout(const Duration(seconds: 10));
+      final response = await http
+          .get(
+            Uri.parse('$baseUrl/models'),
+            headers: {'Authorization': 'Bearer $_apiKey'},
+          )
+          .timeout(const Duration(seconds: 10));
 
-      return response.statusCode == 200 || response.statusCode == 401; // 401表示API密钥问题，但网络连接正常
+      return response.statusCode == 200 ||
+          response.statusCode == 401; // 401表示API密钥问题，但网络连接正常
     } catch (error) {
       print('网络连接测试失败: $error');
       return false;
@@ -77,10 +78,12 @@ class DeepSeekApiService {
 
     try {
       // 测试DeepSeek连接
-      final deepseekResponse = await http.get(
-        Uri.parse('$baseUrl/models'),
-        headers: {'Authorization': 'Bearer test'},
-      ).timeout(const Duration(seconds: 5));
+      final deepseekResponse = await http
+          .get(
+            Uri.parse('$baseUrl/models'),
+            headers: {'Authorization': 'Bearer test'},
+          )
+          .timeout(const Duration(seconds: 5));
       result['canReachDeepSeek'] = true;
     } catch (error) {
       result['deepseekError'] = error.toString();
@@ -88,9 +91,9 @@ class DeepSeekApiService {
 
     try {
       // 测试Google连接（检查基本网络）
-      final googleResponse = await http.get(
-        Uri.parse('https://www.google.com'),
-      ).timeout(const Duration(seconds: 5));
+      final googleResponse = await http
+          .get(Uri.parse('https://www.google.com'))
+          .timeout(const Duration(seconds: 5));
       result['canReachGoogle'] = googleResponse.statusCode == 200;
     } catch (error) {
       result['googleError'] = error.toString();
@@ -108,14 +111,12 @@ class DeepSeekApiService {
 
   /// 添加消息到对话历史
   void addMessage(String role, String content) {
-    _conversationHistory.add({
-      'role': role,
-      'content': content,
-    });
+    _conversationHistory.add({'role': role, 'content': content});
   }
 
   /// 发送请求到DeepSeek API
-  Future<String> sendRequest(List<Map<String, String>> messages, {
+  Future<String> sendRequest(
+    List<Map<String, String>> messages, {
     double temperature = 0.7,
     int maxTokens = 2000,
   }) async {
@@ -131,11 +132,16 @@ class DeepSeekApiService {
       throw Exception('API密钥未设置，请在设置页面配置API密钥');
     }
 
-    return await _makeApiRequest(messages, temperature: temperature, maxTokens: maxTokens);
+    return await _makeApiRequest(
+      messages,
+      temperature: temperature,
+      maxTokens: maxTokens,
+    );
   }
 
   /// 测试API连接（不检查设置，直接使用当前实例的API密钥）
-  Future<String> testApiConnection(List<Map<String, String>> messages, {
+  Future<String> testApiConnection(
+    List<Map<String, String>> messages, {
     double temperature = 0.7,
     int maxTokens = 2000,
   }) async {
@@ -158,7 +164,11 @@ class DeepSeekApiService {
       print('开始API测试，使用密钥: ${_apiKey!.substring(0, 8)}...');
       final startTime = DateTime.now();
 
-      final result = await _makeApiRequest(messages, temperature: temperature, maxTokens: maxTokens);
+      final result = await _makeApiRequest(
+        messages,
+        temperature: temperature,
+        maxTokens: maxTokens,
+      );
 
       final duration = DateTime.now().difference(startTime);
       print('API测试成功，耗时: ${duration.inMilliseconds}ms');
@@ -171,7 +181,8 @@ class DeepSeekApiService {
       final errorStr = error.toString();
       if (errorStr.contains('ClientException') || errorStr.contains('CORS')) {
         throw Exception('浏览器安全限制（CORS）。这是正常现象，实际使用时API调用会正常工作。');
-      } else if (errorStr.contains('TimeoutException') || errorStr.contains('timeout')) {
+      } else if (errorStr.contains('TimeoutException') ||
+          errorStr.contains('timeout')) {
         throw Exception('API调用超时（30秒）。可能需要科学上网工具或稍后重试。');
       } else if (errorStr.contains('SocketException')) {
         throw Exception('网络连接失败。请检查网络连接或使用科学上网工具。');
@@ -181,12 +192,12 @@ class DeepSeekApiService {
   }
 
   /// 实际的API请求方法，带重试机制
-  Future<String> _makeApiRequest(List<Map<String, String>> messages, {
+  Future<String> _makeApiRequest(
+    List<Map<String, String>> messages, {
     double temperature = 0.7,
     int maxTokens = 2000,
     int maxRetries = 3,
   }) async {
-
     final requestData = {
       'model': model,
       'messages': messages,
@@ -201,23 +212,25 @@ class DeepSeekApiService {
     }
 
     Exception? lastError;
-    
+
     // 重试机制：依次尝试不同的超时时间
     final timeouts = [45, 60, 90]; // 45秒, 60秒, 90秒
-    
+
     for (int attempt = 0; attempt < maxRetries; attempt++) {
       try {
         print('API请求尝试 ${attempt + 1}/$maxRetries，超时设置: ${timeouts[attempt]}秒');
-        
-        final response = await http.post(
-          Uri.parse('$baseUrl/chat/completions'),
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer $_apiKey',
-            'User-Agent': 'BazismApp/1.0',
-          },
-          body: jsonEncode(requestData),
-        ).timeout(Duration(seconds: timeouts[attempt]));
+
+        final response = await http
+            .post(
+              Uri.parse('$baseUrl/chat/completions'),
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer $_apiKey',
+                'User-Agent': 'BazismApp/1.0',
+              },
+              body: jsonEncode(requestData),
+            )
+            .timeout(Duration(seconds: timeouts[attempt]));
 
         if (response.statusCode == 200) {
           final data = jsonDecode(response.body);
@@ -254,7 +267,7 @@ class DeepSeekApiService {
             continue;
           }
         }
-        
+
         // 处理HTTP错误
         String errorDetail = '';
         try {
@@ -268,17 +281,16 @@ class DeepSeekApiService {
           errorDetail = response.body;
         }
         throw Exception('HTTP ${response.statusCode}: $errorDetail');
-        
       } catch (error) {
         lastError = error is Exception ? error : Exception(error.toString());
-        
+
         print('API请求失败，尝试 ${attempt + 1}/$maxRetries: $error');
-        
+
         // 如果是最后一次尝试，直接抛出错误
         if (attempt == maxRetries - 1) {
           break;
         }
-        
+
         // 判断是否需要重试
         if (error.toString().contains('TimeoutException')) {
           print('超时错误，将在 ${attempt + 2} 秒后重试');
@@ -302,7 +314,7 @@ class DeepSeekApiService {
     // 所有重试都失败了，处理最终错误
     final errorStr = lastError.toString();
     print('DeepSeek API最终失败: $lastError');
-    
+
     if (errorStr.contains('SocketException')) {
       throw Exception('网络连接失败：经过多次重试仍无法连接到DeepSeek服务器，请检查网络连接或使用科学上网工具');
     } else if (errorStr.contains('TimeoutException')) {
@@ -359,7 +371,7 @@ class DeepSeekApiService {
       final dayunPillar = baziResponse.dayun[i];
       final startAge = baziResponse.qiyunsui + (i * 10);
       final endAge = startAge + 9;
-      
+
       final dayunInfo = ShishenCalculator.calculateDayunShishen(
         dayMaster: baziResponse.dayMaster,
         dayunPillar: dayunPillar,
@@ -367,12 +379,14 @@ class DeepSeekApiService {
         startAge: startAge,
         endAge: endAge,
       );
-      
+
       dayunList.add(dayunInfo);
     }
 
-    final prompt = DeepSeekPrompts.buildDayunAnalysisPrompt(dayunList: dayunList);
-    
+    final prompt = DeepSeekPrompts.buildDayunAnalysisPrompt(
+      dayunList: dayunList,
+    );
+
     addMessage('user', prompt);
     return await sendRequest(_conversationHistory);
   }
@@ -407,7 +421,7 @@ class DeepSeekApiService {
     // 生成未来5年流年信息
     final currentYear = DateTime.now().year;
     List<LiunianInfo> liunianList = [];
-    
+
     for (int i = 0; i < 5; i++) {
       final year = currentYear + i;
       final liunianInfo = ShishenCalculator.calculateLiunianShishen(
@@ -417,8 +431,10 @@ class DeepSeekApiService {
       liunianList.add(liunianInfo);
     }
 
-    final prompt = DeepSeekPrompts.buildForecastPrompt(liunianList: liunianList);
-    
+    final prompt = DeepSeekPrompts.buildForecastPrompt(
+      liunianList: liunianList,
+    );
+
     addMessage('user', prompt);
     return await sendRequest(_conversationHistory);
   }
@@ -432,15 +448,23 @@ class DeepSeekApiService {
   }
 
   /// 自定义分析
-  Future<String> customAnalysis(String customPrompt, {Map<String, dynamic>? context}) async {
-    final prompt = DeepSeekPrompts.buildCustomFunctionPrompt(customPrompt: customPrompt);
+  Future<String> customAnalysis(
+    String customPrompt, {
+    Map<String, dynamic>? context,
+  }) async {
+    final prompt = DeepSeekPrompts.buildCustomFunctionPrompt(
+      customPrompt: customPrompt,
+    );
 
     addMessage('user', prompt);
     return await sendRequest(_conversationHistory);
   }
 
   /// 自定义插件分析
-  Future<String> runCustomPlugin(CustomPlugin plugin, BaziApiResponse baziResponse) async {
+  Future<String> runCustomPlugin(
+    CustomPlugin plugin,
+    BaziApiResponse baziResponse,
+  ) async {
     // 构建包含八字信息的完整提示词
     final baziInfo = '''
 八字四柱信息：
@@ -488,7 +512,10 @@ $baziInfo
   }
 
   /// 恢复对话历史
-  void restoreConversation(String conversationId, List<Map<String, String>> history) {
+  void restoreConversation(
+    String conversationId,
+    List<Map<String, String>> history,
+  ) {
     _currentConversationId = conversationId;
     _conversationHistory = history;
   }
@@ -548,13 +575,19 @@ ${currentYear + 4}年：整体运势向好，是实现目标的关键年份。''
     return '您的八字特征很像《红楼梦》中的林黛玉。同样具有细腻敏感的内心世界，对美的追求很高，有着独特的艺术气质。您的印星旺盛，如黛玉般才华横溢，但有时也会因为过于敏感而多愁善感。建议像黛玉学诗作画一样，将您的才华运用到创作和文化领域中。';
   }
 
-  Future<String> customAnalysis(String customPrompt, {Map<String, dynamic>? context}) async {
+  Future<String> customAnalysis(
+    String customPrompt, {
+    Map<String, dynamic>? context,
+  }) async {
     await Future.delayed(const Duration(seconds: 2));
     return '基于您自定义的分析要求：$customPrompt\n\n根据您的八字配置和自定义分析要求，此人的命格特征显示出独特的个性和发展潜力。建议在相关领域深入发展，把握机遇，注意平衡各方面的关系。具体的发展方向需要结合实际情况进行调整。';
   }
 
   /// 自定义插件分析 (模拟)
-  Future<String> runCustomPlugin(CustomPlugin plugin, BaziApiResponse baziResponse) async {
+  Future<String> runCustomPlugin(
+    CustomPlugin plugin,
+    BaziApiResponse baziResponse,
+  ) async {
     await Future.delayed(const Duration(seconds: 3));
     final genderText = baziResponse.sex == 1 ? '男' : '女';
     return '''插件"${plugin.name}"分析结果：
@@ -586,7 +619,9 @@ class ApiServiceManager {
       final apiKey = settings['apiKey'] as String?;
       final offlineMode = settings['offlineMode'] as bool? ?? false;
 
-      print('ApiServiceManager - 读取设置: apiKey=${apiKey != null ? '${apiKey.substring(0, 8)}...' : 'null'}, offlineMode=$offlineMode');
+      print(
+        'ApiServiceManager - 读取设置: apiKey=${apiKey != null ? '${apiKey.substring(0, 8)}...' : 'null'}, offlineMode=$offlineMode',
+      );
 
       // 如果有有效的API密钥且未启用离线模式，优先使用真实API
       if (!offlineMode && apiKey != null && apiKey.trim().isNotEmpty) {
@@ -604,14 +639,14 @@ class ApiServiceManager {
       return MockApiService();
     }
   }
-  
+
   /// 强制使用真实API（用于测试）
   static DeepSeekApiService createRealApiInstance(String apiKey) {
     final service = DeepSeekApiService();
     service.setApiKey(apiKey);
     return service;
   }
-  
+
   /// 检查当前是否使用真实API
   static Future<bool> isUsingRealApi() async {
     try {

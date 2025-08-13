@@ -3,7 +3,7 @@ class ShishenMapper {
   // 十神全称到简称的映射
   static const Map<String, String> _fullToShort = {
     '食神': '食',
-    '伤官': '伤', 
+    '伤官': '伤',
     '正财': '财',
     '偏财': '才',
     '比肩': '比',
