@@ -11,6 +11,7 @@ class StorageService {
   static const String _isFirstLaunchKey = 'isFirstLaunch';
   static const String _dayunStartAgeKey = 'dayunStartAge';
   static const String _savedCasesKey = 'savedBaziCases';
+  static const String _customPluginsKey = 'customPlugins';
 
   /// 保存当前八字信息
   static Future<void> saveCurrentBazi(BaziInfo baziInfo) async {
@@ -285,6 +286,76 @@ class StorageService {
     }
   }
 
+  /// 保存自定义插件
+  static Future<void> saveCustomPlugin(CustomPlugin plugin) async {
+    final prefs = await SharedPreferences.getInstance();
+    final pluginsJson = prefs.getString(_customPluginsKey);
+    
+    List<Map<String, dynamic>> plugins = [];
+    if (pluginsJson != null) {
+      try {
+        final decoded = jsonDecode(pluginsJson);
+        if (decoded is List) {
+          plugins = List<Map<String, dynamic>>.from(decoded);
+        }
+      } catch (e) {
+        print('解析保存的插件失败: $e');
+      }
+    }
+
+    // 检查是否已存在相同ID的插件
+    final existingIndex = plugins.indexWhere((pluginData) => pluginData['id'] == plugin.id);
+    if (existingIndex != -1) {
+      // 更新existing插件
+      plugins[existingIndex] = plugin.toJson();
+    } else {
+      // 添加新插件到列表开头
+      plugins.insert(0, plugin.toJson());
+    }
+
+    await prefs.setString(_customPluginsKey, jsonEncode(plugins));
+  }
+
+  /// 获取所有自定义插件
+  static Future<List<CustomPlugin>> getCustomPlugins() async {
+    final prefs = await SharedPreferences.getInstance();
+    final pluginsJson = prefs.getString(_customPluginsKey);
+    
+    if (pluginsJson != null) {
+      try {
+        final decoded = jsonDecode(pluginsJson);
+        if (decoded is List) {
+          return decoded
+              .cast<Map<String, dynamic>>()
+              .map((json) => CustomPlugin.fromJson(json))
+              .toList();
+        }
+      } catch (e) {
+        print('解析保存的插件失败: $e');
+      }
+    }
+    return [];
+  }
+
+  /// 删除自定义插件
+  static Future<void> deleteCustomPlugin(int pluginId) async {
+    final prefs = await SharedPreferences.getInstance();
+    final pluginsJson = prefs.getString(_customPluginsKey);
+    
+    if (pluginsJson != null) {
+      try {
+        final decoded = jsonDecode(pluginsJson);
+        if (decoded is List) {
+          final plugins = List<Map<String, dynamic>>.from(decoded);
+          plugins.removeWhere((pluginData) => pluginData['id'] == pluginId);
+          await prefs.setString(_customPluginsKey, jsonEncode(plugins));
+        }
+      } catch (e) {
+        print('删除插件失败: $e');
+      }
+    }
+  }
+
   /// 清空所有数据
   static Future<void> clearAllData() async {
     final prefs = await SharedPreferences.getInstance();
@@ -295,5 +366,6 @@ class StorageService {
     await prefs.remove(_appSettingsKey);
     await prefs.remove(_isFirstLaunchKey);
     await prefs.remove(_dayunStartAgeKey);
+    await prefs.remove(_customPluginsKey);
   }
 }

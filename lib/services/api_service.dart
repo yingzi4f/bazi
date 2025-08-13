@@ -439,6 +439,46 @@ class DeepSeekApiService {
     return await sendRequest(_conversationHistory);
   }
 
+  /// 自定义插件分析
+  Future<String> runCustomPlugin(CustomPlugin plugin, BaziApiResponse baziResponse) async {
+    // 构建包含八字信息的完整提示词
+    final baziInfo = '''
+八字四柱信息：
+年柱：${baziResponse.yearPillar}
+月柱：${baziResponse.monthPillar}  
+日柱：${baziResponse.dayPillar}
+时柱：${baziResponse.hourPillar}
+
+性别：${baziResponse.sex == 1 ? '男' : '女'}
+日主：${baziResponse.dayMaster}
+阴历日期：${baziResponse.lunarDate}
+
+十神信息：
+年柱十神：${baziResponse.ss.isNotEmpty ? baziResponse.ss[0] : ''}
+月柱十神：${baziResponse.ss.length > 1 ? baziResponse.ss[1] : ''}
+日柱十神：${baziResponse.ss.length > 2 ? baziResponse.ss[2] : ''}
+时柱十神：${baziResponse.ss.length > 3 ? baziResponse.ss[3] : ''}
+
+地支藏干十神：
+年支：${baziResponse.cgss.isNotEmpty ? baziResponse.cgss[0].join('、') : ''}
+月支：${baziResponse.cgss.length > 1 ? baziResponse.cgss[1].join('、') : ''}
+日支：${baziResponse.cgss.length > 2 ? baziResponse.cgss[2].join('、') : ''}
+时支：${baziResponse.cgss.length > 3 ? baziResponse.cgss[3].join('、') : ''}
+''';
+
+    final fullPrompt = '''
+${plugin.prompt}
+
+基于以下八字信息进行分析：
+$baziInfo
+
+请结合八字命理知识，按照上述要求进行详细分析。
+''';
+
+    addMessage('user', fullPrompt);
+    return await sendRequest(_conversationHistory);
+  }
+
   /// 获取当前对话历史
   Map<String, dynamic> getConversationHistory() {
     return {
@@ -511,6 +551,27 @@ ${currentYear + 4}年：整体运势向好，是实现目标的关键年份。''
   Future<String> customAnalysis(String customPrompt, {Map<String, dynamic>? context}) async {
     await Future.delayed(const Duration(seconds: 2));
     return '基于您自定义的分析要求：$customPrompt\n\n根据您的八字配置和自定义分析要求，此人的命格特征显示出独特的个性和发展潜力。建议在相关领域深入发展，把握机遇，注意平衡各方面的关系。具体的发展方向需要结合实际情况进行调整。';
+  }
+
+  /// 自定义插件分析 (模拟)
+  Future<String> runCustomPlugin(CustomPlugin plugin, BaziApiResponse baziResponse) async {
+    await Future.delayed(const Duration(seconds: 3));
+    final genderText = baziResponse.sex == 1 ? '男' : '女';
+    return '''插件"${plugin.name}"分析结果：
+
+根据您的自定义分析要求，结合八字四柱信息（年柱${baziResponse.yearPillar}、月柱${baziResponse.monthPillar}、日柱${baziResponse.dayPillar}、时柱${baziResponse.hourPillar}）进行分析。
+
+此${genderText}命日主为${baziResponse.dayMaster}，整体命格显示出以下特征：
+
+1. 性格特点：命格平衡，个性稳重，具有一定的领导能力。
+2. 事业发展：适合在稳定的环境中发展，可考虑管理或专业技术类工作。
+3. 感情运势：感情较为稳定，有望获得美满的婚姻生活。
+4. 财运分析：财运平稳，通过努力工作可获得稳定收入。
+5. 健康状况：整体健康状况良好，需注意劳逸结合。
+
+建议：发挥自身优势，在选定的领域深耕细作，必有所成。
+
+注：这是基于您的自定义插件"${plugin.name}"的模拟分析结果。''';
   }
 }
 

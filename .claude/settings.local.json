@@ -3,7 +3,8 @@
     "allow": [
       "Bash(flutter:*)",
       "Bash(mkdir:*)",
-      "Bash(grep:*)"
+      "Bash(grep:*)",
+      "Bash(dart format:*)"
     ],
     "deny": [],
     "ask": []

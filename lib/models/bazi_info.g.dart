@@ -156,3 +156,22 @@ Map<String, dynamic> _$BaziResultToJson(BaziResult instance) =>
       'dayunData': instance.dayunData,
       'dayMaster': instance.dayMaster,
     };
+
+CustomPlugin _$CustomPluginFromJson(Map<String, dynamic> json) => CustomPlugin(
+  id: (json['id'] as num).toInt(),
+  name: json['name'] as String,
+  description: json['description'] as String,
+  prompt: json['prompt'] as String,
+  createTime: json['createTime'] as String,
+  updateTime: json['updateTime'] as String?,
+);
+
+Map<String, dynamic> _$CustomPluginToJson(CustomPlugin instance) =>
+    <String, dynamic>{
+      'id': instance.id,
+      'name': instance.name,
+      'description': instance.description,
+      'prompt': instance.prompt,
+      'createTime': instance.createTime,
+      'updateTime': instance.updateTime,
+    };

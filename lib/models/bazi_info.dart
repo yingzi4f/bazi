@@ -221,3 +221,66 @@ class BaziResult {
   factory BaziResult.fromJson(Map<String, dynamic> json) => _$BaziResultFromJson(json);
   Map<String, dynamic> toJson() => _$BaziResultToJson(this);
 }
+
+/// 自定义插件模型
+@JsonSerializable()
+class CustomPlugin {
+  final int id;
+  final String name;
+  final String description;
+  final String prompt;
+  final String createTime;
+  final String? updateTime;
+
+  const CustomPlugin({
+    required this.id,
+    required this.name,
+    required this.description,
+    required this.prompt,
+    required this.createTime,
+    this.updateTime,
+  });
+
+  factory CustomPlugin.fromJson(Map<String, dynamic> json) => _$CustomPluginFromJson(json);
+  Map<String, dynamic> toJson() => _$CustomPluginToJson(this);
+
+  /// 获取格式化的创建时间
+  String get formattedCreateTime {
+    try {
+      final date = DateTime.parse(createTime);
+      return '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')} ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
+    } catch (e) {
+      return createTime;
+    }
+  }
+
+  /// 获取格式化的更新时间
+  String? get formattedUpdateTime {
+    if (updateTime == null) return null;
+    try {
+      final date = DateTime.parse(updateTime!);
+      return '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')} ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
+    } catch (e) {
+      return updateTime;
+    }
+  }
+
+  /// 复制并更新插件
+  CustomPlugin copyWith({
+    int? id,
+    String? name,
+    String? description,
+    String? prompt,
+    String? createTime,
+    String? updateTime,
+  }) {
+    return CustomPlugin(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      description: description ?? this.description,
+      prompt: prompt ?? this.prompt,
+      createTime: createTime ?? this.createTime,
+      updateTime: updateTime ?? this.updateTime,
+    );
+  }
+}
