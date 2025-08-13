@@ -2,6 +2,20 @@ import 'deepseek_prompts.dart';
 
 /// 十神计算服务
 class ShishenCalculator {
+  /// 十神简称映射
+  static const Map<String, String> shishenShortNames = {
+    '比肩': '比',
+    '劫财': '劫',
+    '食神': '食',
+    '伤官': '伤',
+    '偏财': '偏财',
+    '正财': '正财',
+    '七杀': '杀',
+    '正官': '官',
+    '偏印': '偏印',
+    '正印': '印',
+  };
+
   /// 十神映射表（以日主为基准）
   static const Map<String, Map<String, String>> _shishenMap = {
     '甲': {
@@ -185,13 +199,24 @@ class ShishenCalculator {
     );
   }
 
+  /// 计算流年干支
+  static String calculateYearGanZhi(int year) {
+    const tianGan = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'];
+    const diZhi = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
+
+    // 使用正确的计算公式：公元4年是甲子年
+    final ganIndex = (year - 4) % 10;
+    final zhiIndex = (year - 4) % 12;
+
+    return '${tianGan[ganIndex]}${diZhi[zhiIndex]}';
+  }
+
   /// 从流年干支计算十神
   static LiunianInfo calculateLiunianShishen({
     required String dayMaster,
     required int year,
   }) {
-    // 简化的流年计算，实际应该用正确的干支计算
-    final ganzhi = _calculateYearGanZhi(year);
+    final ganzhi = calculateYearGanZhi(year);
     if (ganzhi.length < 2) {
       return const LiunianInfo(year: 0, tianGanStar: '', diZhiStars: []);
     }
@@ -204,16 +229,5 @@ class ShishenCalculator {
       tianGanStar: calculateTianGanShishen(dayMaster, tianGan),
       diZhiStars: calculateDiZhiShishen(dayMaster, diZhi),
     );
-  }
-
-  /// 计算年份对应的干支
-  static String _calculateYearGanZhi(int year) {
-    const tianGan = ['庚', '辛', '壬', '癸', '甲', '乙', '丙', '丁', '戊', '己'];
-    const diZhi = ['申', '酉', '戌', '亥', '子', '丑', '寅', '卯', '辰', '巳', '午', '未'];
-
-    final ganIndex = (year - 4) % 10;
-    final zhiIndex = (year - 4) % 12;
-
-    return '${tianGan[ganIndex]}${diZhi[zhiIndex]}';
   }
 }

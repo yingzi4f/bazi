@@ -7,6 +7,7 @@ import '../services/api_service.dart';
 import '../services/bazi_api_service.dart';
 import 'simple_settings_screen.dart';
 import '../widgets/save_case_dialog.dart';
+import '../widgets/liunian_wheel_picker.dart';
 
 class ResultScreen extends StatefulWidget {
   const ResultScreen({super.key});
@@ -32,7 +33,6 @@ class _ResultScreenState extends State<ResultScreen> {
   bool _isBriefAnalysisExpanded = false;
   bool _isDayunTableExpanded = false;
   bool _isDayunAnalysisExpanded = false;
-  bool _isLiuNianExpanded = false;
 
   @override
   void initState() {
@@ -501,8 +501,8 @@ class _ResultScreenState extends State<ResultScreen> {
           _buildDayunAnalysis(),
           const SizedBox(height: AppStyles.spacingL),
 
-          // 流年表格
-          _buildLiuNianTable(),
+          // 流年滑轮预览
+          _buildLiuNianWheelPicker(),
           const SizedBox(height: AppStyles.spacingL),
 
           // 保存案例按钮
@@ -1064,83 +1064,36 @@ class _ResultScreenState extends State<ResultScreen> {
     );
   }
 
-  Widget _buildLiuNianTable() {
-    // 生成未来10年的流年数据
-    final currentYear = DateTime.now().year;
-    final liuNianData = List.generate(10, (index) {
-      final year = currentYear + index;
-      final ganzhi = _calculateYearGanZhi(year);
-      return LiuNianData(year: year, ganzhi: ganzhi, wuxing: '', shishen: '');
-    });
-
-    return Container(
-      decoration: AppStyles.cardDecoration,
-      child: ExpansionTile(
-        initiallyExpanded: _isLiuNianExpanded,
-        onExpansionChanged: (expanded) {
-          setState(() {
-            _isLiuNianExpanded = expanded;
-          });
-        },
-        backgroundColor: Colors.transparent,
-        collapsedBackgroundColor: Colors.transparent,
-        title: Row(
+  Widget _buildLiuNianWheelPicker() {
+    if (_baziInfo == null || _baziResult?.dayMaster.isEmpty == true) {
+      return Container(
+        padding: const EdgeInsets.all(AppStyles.spacingL),
+        decoration: AppStyles.cardDecoration,
+        child: const Column(
           children: [
-            const Icon(Icons.calendar_today, color: AppColors.accent),
-            const SizedBox(width: AppStyles.spacingS),
-            const Text(
-              '流年预览',
-              style: TextStyle(
-                color: AppColors.accent,
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const Spacer(),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-              decoration: BoxDecoration(
-                color: Colors.purple,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Text(
-                '传统计算',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 10,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
+            Icon(Icons.error, size: 50, color: AppColors.textLight),
+            SizedBox(height: AppStyles.spacingM),
+            Text(
+              '需要先完成八字分析才能查看流年预览',
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
             ),
           ],
         ),
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(AppStyles.spacingM),
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: DataTable(
-                border: TableBorder.all(color: AppColors.border),
-                columns: const [
-                  DataColumn(label: Text('年份')),
-                  DataColumn(label: Text('干支')),
-                ],
-                rows:
-                    liuNianData
-                        .map(
-                          (liunian) => DataRow(
-                            cells: [
-                              DataCell(Text(liunian.year.toString())),
-                              DataCell(Text(liunian.ganzhi)),
-                            ],
-                          ),
-                        )
-                        .toList(),
-              ),
-            ),
-          ),
-        ],
-      ),
+      );
+    }
+
+    final birthDate = DateTime.parse(_baziInfo!.birthDate);
+    final dayMaster = _baziResult?.dayMaster ?? '';
+
+    return LiunianWheelPicker(
+      birthDate: birthDate,
+      dayMaster: dayMaster,
+      onYearChanged: (liunianData) {
+        // 可以在这里处理年份变化事件
+        print(
+          '选择的流年：${liunianData.year}年 ${liunianData.ganzhi} ${liunianData.tianGanShishen}',
+        );
+      },
     );
   }
 
@@ -1197,19 +1150,6 @@ class _ResultScreenState extends State<ResultScreen> {
       '子': AppColors.water,
     };
     return zhiColors[diZhi] ?? AppColors.textPrimary;
-  }
-
-  String _calculateYearGanZhi(int year) {
-    // 正确的天干地支顺序
-    const tianGan = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'];
-    const diZhi = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
-
-    // 使用正确的计算公式：(年份 - 3) % 10 和 (年份 - 3) % 12
-    // 这是因为公元4年是甲子年，所以公元3年对应甲子的前一年癸亥
-    final ganIndex = (year - 4) % 10;
-    final zhiIndex = (year - 4) % 12;
-
-    return '${tianGan[ganIndex]}${diZhi[zhiIndex]}';
   }
 
   /// 显示保存对话框

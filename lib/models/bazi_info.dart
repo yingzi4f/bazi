@@ -295,6 +295,30 @@ class BaziResult {
   Map<String, dynamic> toJson() => _$BaziResultToJson(this);
 }
 
+/// 流年详细数据模型
+@JsonSerializable()
+class LiunianDetailData {
+  final int year; // 年份
+  final int age; // 年龄
+  final String ganzhi; // 干支
+  final String tianGanShishen; // 天干十神
+  final String tianGanShishenShort; // 天干十神简称
+  final List<String> diZhiShishens; // 地支十神列表
+
+  const LiunianDetailData({
+    required this.year,
+    required this.age,
+    required this.ganzhi,
+    required this.tianGanShishen,
+    required this.tianGanShishenShort,
+    required this.diZhiShishens,
+  });
+
+  factory LiunianDetailData.fromJson(Map<String, dynamic> json) =>
+      _$LiunianDetailDataFromJson(json);
+  Map<String, dynamic> toJson() => _$LiunianDetailDataToJson(this);
+}
+
 /// 自定义插件模型
 @JsonSerializable()
 class CustomPlugin {

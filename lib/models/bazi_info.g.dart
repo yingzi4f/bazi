@@ -166,6 +166,29 @@ Map<String, dynamic> _$BaziResultToJson(BaziResult instance) =>
       'dayMaster': instance.dayMaster,
     };
 
+LiunianDetailData _$LiunianDetailDataFromJson(Map<String, dynamic> json) =>
+    LiunianDetailData(
+      year: (json['year'] as num).toInt(),
+      age: (json['age'] as num).toInt(),
+      ganzhi: json['ganzhi'] as String,
+      tianGanShishen: json['tianGanShishen'] as String,
+      tianGanShishenShort: json['tianGanShishenShort'] as String,
+      diZhiShishens:
+          (json['diZhiShishens'] as List<dynamic>)
+              .map((e) => e as String)
+              .toList(),
+    );
+
+Map<String, dynamic> _$LiunianDetailDataToJson(LiunianDetailData instance) =>
+    <String, dynamic>{
+      'year': instance.year,
+      'age': instance.age,
+      'ganzhi': instance.ganzhi,
+      'tianGanShishen': instance.tianGanShishen,
+      'tianGanShishenShort': instance.tianGanShishenShort,
+      'diZhiShishens': instance.diZhiShishens,
+    };
+
 CustomPlugin _$CustomPluginFromJson(Map<String, dynamic> json) => CustomPlugin(
   id: (json['id'] as num).toInt(),
   name: json['name'] as String,
