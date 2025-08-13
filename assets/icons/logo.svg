@@ -1,0 +1,31 @@
+<svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+  <!-- 背景 -->
+  <rect x="0" y="0" width="512" height="512" rx="100" fill="url(#bgGradient)"/>
+  
+  <!-- 阴阳圆 -->
+  <circle cx="256" cy="256" r="140" fill="white" stroke="black" stroke-width="10"/>
+  <path d="M256 116a70 70 0 0 0 0 140 70 70 0 0 1 0 140 140 140 0 0 0 0-280z" fill="black"/>
+  <circle cx="256" cy="186" r="20" fill="black"/>
+  <circle cx="256" cy="326" r="20" fill="white"/>
+
+  <!-- 八卦符号（简化） -->
+  <g stroke="black" stroke-width="10">
+    <line x1="116" y1="256" x2="176" y2="256"/>
+    <line x1="336" y1="256" x2="396" y2="256"/>
+    <line x1="256" y1="116" x2="256" y2="176"/>
+    <line x1="256" y1="336" x2="256" y2="396"/>
+  </g>
+
+  <!-- “八字”文字 -->
+  <text x="256" y="470" font-size="90" font-weight="bold" fill="white" text-anchor="middle" font-family="sans-serif">
+    八字命盘
+  </text>
+
+  <!-- 渐变定义 -->
+  <defs>
+    <linearGradient id="bgGradient" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e67e22"/>
+      <stop offset="100%" stop-color="#d35400"/>
+    </linearGradient>
+  </defs>
+</svg>

@@ -7,7 +7,7 @@ import '../services/api_service.dart';
 import '../services/bazi_api_service.dart';
 import 'simple_settings_screen.dart';
 import '../widgets/save_case_dialog.dart';
-import '../widgets/liunian_wheel_picker.dart';
+import '../widgets/liunian_simple_picker.dart';
 
 class ResultScreen extends StatefulWidget {
   const ResultScreen({super.key});
@@ -1085,7 +1085,7 @@ class _ResultScreenState extends State<ResultScreen> {
     final birthDate = DateTime.parse(_baziInfo!.birthDate);
     final dayMaster = _baziResult?.dayMaster ?? '';
 
-    return LiunianWheelPicker(
+    return LiunianSimplePicker(
       birthDate: birthDate,
       dayMaster: dayMaster,
       onYearChanged: (liunianData) {

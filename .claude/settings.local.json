@@ -5,7 +5,11 @@
       "Bash(mkdir:*)",
       "Bash(grep:*)",
       "Bash(dart format:*)",
-      "Bash(cp:*)"
+      "Bash(cp:*)",
+      "Bash(rm:*)",
+      "Bash(dart run:*)",
+      "Bash(python3:*)",
+      "Bash(pip3 install:*)"
     ],
     "deny": [],
     "ask": []
