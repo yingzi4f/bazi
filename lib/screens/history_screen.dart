@@ -484,6 +484,21 @@ class HistoryScreenState extends State<HistoryScreen>
                       if (item.functionName != null &&
                           item.functionName!.isNotEmpty)
                         _buildInfoRow('功能名称', item.functionName!),
+                      if (item.baziInfo != null) ...[ 
+                        const SizedBox(height: AppStyles.spacingS),
+                        const Text(
+                          '八字信息：',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                        const SizedBox(height: AppStyles.spacingXS),
+                        _buildInfoRow('姓名', item.baziInfo!.name ?? '未设置'),
+                        _buildInfoRow('出生日期', item.baziInfo!.birthDate),
+                        _buildInfoRow('出生时间', item.baziInfo!.birthTime),
+                        _buildInfoRow('性别', item.baziInfo!.gender == 'male' ? '男' : '女'),
+                      ],
                       const SizedBox(height: AppStyles.spacingM),
                       const Text(
                         '分析结果：',
