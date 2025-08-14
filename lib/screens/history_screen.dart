@@ -24,14 +24,14 @@ class HistoryScreenState extends State<HistoryScreen>
   List<AnalysisHistory> _analysisHistory = [];
   final Set<int> _expandedBaziItems = <int>{};
   final Set<int> _expandedAnalysisItems = <int>{};
-  
+
   // 搜索和过滤
   final TextEditingController _searchController = TextEditingController();
   String _searchText = '';
   String? _selectedBaziTag;
   String? _selectedAnalysisTag;
   TagManager _tagManager = TagManager.defaultTags;
-  
+
   // 过滤后的列表
   List<SavedBaziCase> _filteredSavedCases = [];
   List<AnalysisHistory> _filteredAnalysisHistory = [];
@@ -63,6 +63,14 @@ class HistoryScreenState extends State<HistoryScreen>
     }
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // 页面重新获得焦点时也刷新标签管理器
+    // 这确保从其他页面切换回来时能获取最新的标签
+    _loadTagManager();
+  }
+
   Future<void> _loadHistory() async {
     final savedCases = await StorageService.getSavedBaziCases();
     final analysisHistory = await StorageService.getAnalysisHistory();
@@ -78,6 +86,8 @@ class HistoryScreenState extends State<HistoryScreen>
     final tagManager = await StorageService.getTagManager();
     setState(() {
       _tagManager = tagManager;
+      // 重新应用过滤器以更新显示
+      _applyFilters();
     });
   }
 
@@ -90,31 +100,40 @@ class HistoryScreenState extends State<HistoryScreen>
 
   void _applyFilters() {
     // 过滤八字案例
-    _filteredSavedCases = _savedCases.where((case_) {
-      final matchesSearch = _searchText.isEmpty ||
-          case_.baziInfo.name?.toLowerCase().contains(_searchText) == true ||
-          case_.userNote?.toLowerCase().contains(_searchText) == true ||
-          case_.displayTitle.toLowerCase().contains(_searchText);
-      
-      final matchesTag = _selectedBaziTag == null ||
-          case_.baziInfo.tags?.contains(_selectedBaziTag) == true;
-      
-      return matchesSearch && matchesTag;
-    }).toList();
+    _filteredSavedCases =
+        _savedCases.where((case_) {
+          final matchesSearch =
+              _searchText.isEmpty ||
+              case_.baziInfo.name?.toLowerCase().contains(_searchText) ==
+                  true ||
+              case_.userNote?.toLowerCase().contains(_searchText) == true ||
+              case_.displayTitle.toLowerCase().contains(_searchText);
+
+          final matchesTag =
+              _selectedBaziTag == null ||
+              case_.baziInfo.tags?.contains(_selectedBaziTag) == true;
+
+          return matchesSearch && matchesTag;
+        }).toList();
 
     // 过滤分析记录
-    _filteredAnalysisHistory = _analysisHistory.where((analysis) {
-      final matchesSearch = _searchText.isEmpty ||
-          analysis.displayTitle.toLowerCase().contains(_searchText) ||
-          analysis.functionName?.toLowerCase().contains(_searchText) == true ||
-          analysis.baziInfo?.name?.toLowerCase().contains(_searchText) == true;
-      
-      final matchesTag = _selectedAnalysisTag == null ||
-          analysis.tag == _selectedAnalysisTag ||
-          analysis.functionName == _selectedAnalysisTag;
-      
-      return matchesSearch && matchesTag;
-    }).toList();
+    _filteredAnalysisHistory =
+        _analysisHistory.where((analysis) {
+          final matchesSearch =
+              _searchText.isEmpty ||
+              analysis.displayTitle.toLowerCase().contains(_searchText) ||
+              analysis.functionName?.toLowerCase().contains(_searchText) ==
+                  true ||
+              analysis.baziInfo?.name?.toLowerCase().contains(_searchText) ==
+                  true;
+
+          final matchesTag =
+              _selectedAnalysisTag == null ||
+              analysis.tag == _selectedAnalysisTag ||
+              analysis.functionName == _selectedAnalysisTag;
+
+          return matchesSearch && matchesTag;
+        }).toList();
   }
 
   String _formatTime(String timeString) {
@@ -182,96 +201,114 @@ class HistoryScreenState extends State<HistoryScreen>
   }
 
   Future<void> _editBaziInfo(SavedBaziCase savedCase, int index) async {
-    final nameController = TextEditingController(text: savedCase.baziInfo.name ?? '');
-    final noteController = TextEditingController(text: savedCase.userNote ?? '');
-    final birthDateController = TextEditingController(text: savedCase.baziInfo.birthDate);
-    final birthTimeController = TextEditingController(text: savedCase.baziInfo.birthTime);
+    final nameController = TextEditingController(
+      text: savedCase.baziInfo.name ?? '',
+    );
+    final noteController = TextEditingController(
+      text: savedCase.userNote ?? '',
+    );
+    final birthDateController = TextEditingController(
+      text: savedCase.baziInfo.birthDate,
+    );
+    final birthTimeController = TextEditingController(
+      text: savedCase.baziInfo.birthTime,
+    );
     String selectedGender = savedCase.baziInfo.gender;
-    List<String> selectedTags = List<String>.from(savedCase.baziInfo.tags ?? []);
+    List<String> selectedTags = List<String>.from(
+      savedCase.baziInfo.tags ?? [],
+    );
 
     final result = await showDialog<bool>(
       context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setState) => AlertDialog(
-          title: const Text('修改八字信息'),
-          content: SizedBox(
-            width: double.maxFinite,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextField(
-                    controller: nameController,
-                    decoration: const InputDecoration(
-                      labelText: '姓名',
-                      border: OutlineInputBorder(),
+      builder:
+          (context) => StatefulBuilder(
+            builder:
+                (context, setState) => AlertDialog(
+                  title: const Text('修改八字信息'),
+                  content: SizedBox(
+                    width: double.maxFinite,
+                    child: SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          TextField(
+                            controller: nameController,
+                            decoration: const InputDecoration(
+                              labelText: '姓名',
+                              border: OutlineInputBorder(),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          TextField(
+                            controller: birthDateController,
+                            decoration: const InputDecoration(
+                              labelText: '出生日期',
+                              border: OutlineInputBorder(),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          TextField(
+                            controller: birthTimeController,
+                            decoration: const InputDecoration(
+                              labelText: '出生时间',
+                              border: OutlineInputBorder(),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          DropdownButtonFormField<String>(
+                            value: selectedGender,
+                            decoration: const InputDecoration(
+                              labelText: '性别',
+                              border: OutlineInputBorder(),
+                            ),
+                            items: const [
+                              DropdownMenuItem(value: 'male', child: Text('男')),
+                              DropdownMenuItem(
+                                value: 'female',
+                                child: Text('女'),
+                              ),
+                            ],
+                            onChanged: (value) {
+                              if (value != null) {
+                                setState(() {
+                                  selectedGender = value;
+                                });
+                              }
+                            },
+                          ),
+                          const SizedBox(height: 16),
+                          TextField(
+                            controller: noteController,
+                            decoration: const InputDecoration(
+                              labelText: '备注',
+                              border: OutlineInputBorder(),
+                            ),
+                            maxLines: 3,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: birthDateController,
-                    decoration: const InputDecoration(
-                      labelText: '出生日期',
-                      border: OutlineInputBorder(),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.of(context).pop(false),
+                      child: const Text('取消'),
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: birthTimeController,
-                    decoration: const InputDecoration(
-                      labelText: '出生时间',
-                      border: OutlineInputBorder(),
+                    TextButton(
+                      onPressed: () => Navigator.of(context).pop(true),
+                      child: const Text('保存'),
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  DropdownButtonFormField<String>(
-                    value: selectedGender,
-                    decoration: const InputDecoration(
-                      labelText: '性别',
-                      border: OutlineInputBorder(),
-                    ),
-                    items: const [
-                      DropdownMenuItem(value: 'male', child: Text('男')),
-                      DropdownMenuItem(value: 'female', child: Text('女')),
-                    ],
-                    onChanged: (value) {
-                      if (value != null) {
-                        setState(() {
-                          selectedGender = value;
-                        });
-                      }
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: noteController,
-                    decoration: const InputDecoration(
-                      labelText: '备注',
-                      border: OutlineInputBorder(),
-                    ),
-                    maxLines: 3,
-                  ),
-                ],
-              ),
-            ),
+                  ],
+                ),
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('取消'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('保存'),
-            ),
-          ],
-        ),
-      ),
     );
 
     if (result == true) {
       final updatedBaziInfo = savedCase.baziInfo.copyWith(
-        name: nameController.text.trim().isEmpty ? null : nameController.text.trim(),
+        name:
+            nameController.text.trim().isEmpty
+                ? null
+                : nameController.text.trim(),
         birthDate: birthDateController.text.trim(),
         birthTime: birthTimeController.text.trim(),
         gender: selectedGender,
@@ -282,7 +319,10 @@ class HistoryScreenState extends State<HistoryScreen>
         id: savedCase.id,
         baziInfo: updatedBaziInfo,
         baziResult: savedCase.baziResult,
-        userNote: noteController.text.trim().isEmpty ? null : noteController.text.trim(),
+        userNote:
+            noteController.text.trim().isEmpty
+                ? null
+                : noteController.text.trim(),
         aiAnalysisResults: savedCase.aiAnalysisResults,
         createTime: savedCase.createTime,
         updateTime: DateTime.now().toIso8601String(),
@@ -304,7 +344,8 @@ class HistoryScreenState extends State<HistoryScreen>
 
   Future<void> _editBaziResult(SavedBaziCase savedCase, int index) async {
     // 检查是否有分析结果
-    if (savedCase.aiAnalysisResults == null || savedCase.aiAnalysisResults!.isEmpty) {
+    if (savedCase.aiAnalysisResults == null ||
+        savedCase.aiAnalysisResults!.isEmpty) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -333,44 +374,47 @@ class HistoryScreenState extends State<HistoryScreen>
 
     final result = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('修改分析结果'),
-        content: SizedBox(
-          width: double.maxFinite,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: controllers.entries.map((entry) {
-                final analysisType = entry.key;
-                final controller = entry.value;
-                final displayName = analysisTypeNames[analysisType] ?? analysisType;
-                
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  child: TextField(
-                    controller: controller,
-                    decoration: InputDecoration(
-                      labelText: displayName,
-                      border: const OutlineInputBorder(),
-                    ),
-                    maxLines: 6,
-                  ),
-                );
-              }).toList(),
+      builder:
+          (context) => AlertDialog(
+            title: const Text('修改分析结果'),
+            content: SizedBox(
+              width: double.maxFinite,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children:
+                      controllers.entries.map((entry) {
+                        final analysisType = entry.key;
+                        final controller = entry.value;
+                        final displayName =
+                            analysisTypeNames[analysisType] ?? analysisType;
+
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 16),
+                          child: TextField(
+                            controller: controller,
+                            decoration: InputDecoration(
+                              labelText: displayName,
+                              border: const OutlineInputBorder(),
+                            ),
+                            maxLines: 6,
+                          ),
+                        );
+                      }).toList(),
+                ),
+              ),
             ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: const Text('取消'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                child: const Text('保存'),
+              ),
+            ],
           ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('取消'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('保存'),
-          ),
-        ],
-      ),
     );
 
     if (result == true) {
@@ -456,77 +500,86 @@ class HistoryScreenState extends State<HistoryScreen>
 
     final result = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('修改分析记录'),
-        content: SizedBox(
-          width: double.maxFinite,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: titleController,
-                  decoration: const InputDecoration(
-                    labelText: '标题',
-                    border: OutlineInputBorder(),
-                  ),
+      builder:
+          (context) => AlertDialog(
+            title: const Text('修改分析记录'),
+            content: SizedBox(
+              width: double.maxFinite,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextField(
+                      controller: titleController,
+                      decoration: const InputDecoration(
+                        labelText: '标题',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: noteController,
+                      decoration: const InputDecoration(
+                        labelText: '备注',
+                        border: OutlineInputBorder(),
+                      ),
+                      maxLines: 2,
+                    ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: resultController,
+                      decoration: const InputDecoration(
+                        labelText: '分析结果',
+                        border: OutlineInputBorder(),
+                      ),
+                      maxLines: 8,
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: noteController,
-                  decoration: const InputDecoration(
-                    labelText: '备注',
-                    border: OutlineInputBorder(),
-                  ),
-                  maxLines: 2,
-                ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: resultController,
-                  decoration: const InputDecoration(
-                    labelText: '分析结果',
-                    border: OutlineInputBorder(),
-                  ),
-                  maxLines: 8,
-                ),
-              ],
+              ),
             ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: const Text('取消'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                child: const Text('保存'),
+              ),
+            ],
           ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('取消'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('保存'),
-          ),
-        ],
-      ),
     );
 
     if (result == true) {
       final updatedAnalysis = analysis.copyWith(
-        title: titleController.text.trim().isEmpty ? null : titleController.text.trim(),
-        userNote: noteController.text.trim().isEmpty ? null : noteController.text.trim(),
+        title:
+            titleController.text.trim().isEmpty
+                ? null
+                : titleController.text.trim(),
+        userNote:
+            noteController.text.trim().isEmpty
+                ? null
+                : noteController.text.trim(),
         result: resultController.text.trim(),
       );
 
       // 更新历史记录
       final allAnalysis = await StorageService.getAnalysisHistory();
-      final originalIndex = allAnalysis.indexWhere((item) => item.id == analysis.id);
-      
+      final originalIndex = allAnalysis.indexWhere(
+        (item) => item.id == analysis.id,
+      );
+
       if (originalIndex != -1) {
         allAnalysis[originalIndex] = updatedAnalysis;
-        
+
         // 保存更新后的历史记录
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString(
           'analysisHistory',
           jsonEncode(allAnalysis.map((h) => h.toJson()).toList()),
         );
-        
+
         await _loadHistory();
 
         if (mounted) {
@@ -602,6 +655,7 @@ class HistoryScreenState extends State<HistoryScreen>
 
   Future<void> _refreshHistory() async {
     await _loadHistory();
+    await _loadTagManager();
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -617,6 +671,7 @@ class HistoryScreenState extends State<HistoryScreen>
   void refreshHistory() {
     if (mounted) {
       _loadHistory();
+      _loadTagManager();
     }
   }
 
@@ -681,14 +736,15 @@ class HistoryScreenState extends State<HistoryScreen>
         decoration: InputDecoration(
           hintText: '搜索姓名、备注、标题...',
           prefixIcon: const Icon(Icons.search),
-          suffixIcon: _searchText.isNotEmpty
-              ? IconButton(
-                  icon: const Icon(Icons.clear),
-                  onPressed: () {
-                    _searchController.clear();
-                  },
-                )
-              : null,
+          suffixIcon:
+              _searchText.isNotEmpty
+                  ? IconButton(
+                    icon: const Icon(Icons.clear),
+                    onPressed: () {
+                      _searchController.clear();
+                    },
+                  )
+                  : null,
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(AppStyles.radiusM),
           ),
@@ -700,7 +756,7 @@ class HistoryScreenState extends State<HistoryScreen>
   }
 
   Widget _buildTagFilterBar() {
-    return Container(
+    return SizedBox(
       height: 50,
       child: TabBarView(
         controller: _tabController,
@@ -723,9 +779,10 @@ class HistoryScreenState extends State<HistoryScreen>
         itemCount: tags.length,
         itemBuilder: (context, index) {
           final tag = tags[index];
-          final isSelected = (tag == '全部' && _selectedBaziTag == null) ||
+          final isSelected =
+              (tag == '全部' && _selectedBaziTag == null) ||
               _selectedBaziTag == tag;
-          
+
           return Container(
             margin: const EdgeInsets.only(right: AppStyles.spacingS),
             child: FilterChip(
@@ -757,9 +814,10 @@ class HistoryScreenState extends State<HistoryScreen>
         itemCount: tags.length,
         itemBuilder: (context, index) {
           final tag = tags[index];
-          final isSelected = (tag == '全部' && _selectedAnalysisTag == null) ||
+          final isSelected =
+              (tag == '全部' && _selectedAnalysisTag == null) ||
               _selectedAnalysisTag == tag;
-          
+
           return Container(
             margin: const EdgeInsets.only(right: AppStyles.spacingS),
             child: FilterChip(
@@ -814,25 +872,117 @@ class HistoryScreenState extends State<HistoryScreen>
 
         return Container(
           margin: const EdgeInsets.only(bottom: AppStyles.spacingM),
-          decoration: AppStyles.cardDecoration,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(AppStyles.radiusL),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.08),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
+              ),
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.04),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
           child: Column(
             children: [
-              ListTile(
-                title: Text(
-                  savedCase.displayTitle,
-                  style: AppStyles.titleSmall,
+              // 上部 70% - 姓名区域
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.fromLTRB(
+                  AppStyles.spacingL,
+                  AppStyles.spacingL,
+                  AppStyles.spacingL,
+                  AppStyles.spacingS,
                 ),
-                subtitle: Text(
-                  savedCase.formattedCreateTime,
-                  style: AppStyles.bodySmall,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        _getBaziDisplayName(savedCase, index),
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black87,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      savedCase.formattedCreateTime,
+                      style: AppStyles.bodySmall.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
                 ),
-                trailing: Icon(
-                  isExpanded
-                      ? Icons.keyboard_arrow_up
-                      : Icons.keyboard_arrow_down,
-                  color: AppColors.textLight,
+              ),
+              // 下部 30% - 备注区域
+              if (savedCase.userNote != null && savedCase.userNote!.isNotEmpty)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.fromLTRB(
+                    AppStyles.spacingL,
+                    0,
+                    AppStyles.spacingL,
+                    AppStyles.spacingM,
+                  ),
+                  child: Text(
+                    savedCase.userNote!,
+                    style: AppStyles.bodyMedium.copyWith(
+                      color: AppColors.textSecondary,
+                      height: 1.4,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
-                onTap: () => _toggleBaziItem(index),
+              // 展开/折叠按钮
+              Container(
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  border: Border(
+                    top: BorderSide(
+                      color: AppColors.border.withValues(alpha: 0.5),
+                      width: 0.5,
+                    ),
+                  ),
+                ),
+                child: InkWell(
+                  borderRadius: const BorderRadius.only(
+                    bottomLeft: Radius.circular(AppStyles.radiusL),
+                    bottomRight: Radius.circular(AppStyles.radiusL),
+                  ),
+                  onTap: () => _toggleBaziItem(index),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppStyles.spacingS,
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          isExpanded ? '收起详情' : '查看详情',
+                          style: AppStyles.bodySmall.copyWith(
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Icon(
+                          isExpanded
+                              ? Icons.keyboard_arrow_up
+                              : Icons.keyboard_arrow_down,
+                          color: AppColors.primary,
+                          size: 18,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
               if (isExpanded) ...[
                 const Divider(height: 1),
@@ -877,38 +1027,46 @@ ${savedCase.userNote != null && savedCase.userNote!.isNotEmpty ? '备注：${sav
                         '性别',
                         baziInfo.gender == 'male' ? '男' : '女',
                       ),
-                      
+
                       // 显示完整的八字分析结果
                       if (savedCase.baziResult != null) ...[
                         const SizedBox(height: AppStyles.spacingM),
-                        const Text(
-                          '八字分析详情',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.primary,
-                            fontSize: 16,
+                        // 阴历日期和日主信息
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(AppStyles.spacingM),
+                          decoration: BoxDecoration(
+                            color: AppColors.primary.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(
+                              AppStyles.radiusS,
+                            ),
+                            border: Border.all(
+                              color: AppColors.primary.withValues(alpha: 0.3),
+                            ),
+                          ),
+                          child: Column(
+                            children: [
+                              Text(
+                                savedCase.baziResult!.baziData.lunarDate,
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.primary,
+                                ),
+                              ),
+                              const SizedBox(height: AppStyles.spacingXS),
+                              Text(
+                                '日主：${savedCase.baziResult!.dayMaster}',
+                                style: AppStyles.bodyMedium.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        const SizedBox(height: AppStyles.spacingS),
-                        _buildInfoRow('阴历日期', savedCase.baziResult!.baziData.lunarDate),
-                        _buildInfoRow('日主', savedCase.baziResult!.dayMaster),
-                        _buildInfoRow('年柱', '${savedCase.baziResult!.baziData.yearPillar.pillar} (${savedCase.baziResult!.baziData.yearPillar.tianGan}${savedCase.baziResult!.baziData.yearPillar.diZhi})'),
-                        _buildInfoRow('月柱', '${savedCase.baziResult!.baziData.monthPillar.pillar} (${savedCase.baziResult!.baziData.monthPillar.tianGan}${savedCase.baziResult!.baziData.monthPillar.diZhi})'),
-                        _buildInfoRow('日柱', '${savedCase.baziResult!.baziData.dayPillar.pillar} (${savedCase.baziResult!.baziData.dayPillar.tianGan}${savedCase.baziResult!.baziData.dayPillar.diZhi})'),
-                        _buildInfoRow('时柱', '${savedCase.baziResult!.baziData.hourPillar.pillar} (${savedCase.baziResult!.baziData.hourPillar.tianGan}${savedCase.baziResult!.baziData.hourPillar.diZhi})'),
-                        const SizedBox(height: AppStyles.spacingS),
-                        const Text(
-                          '十神配置',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.accent,
-                            fontSize: 14,
-                          ),
-                        ),
-                        _buildInfoRow('年柱十神', savedCase.baziResult!.baziData.yearPillar.mainStar),
-                        _buildInfoRow('月柱十神', savedCase.baziResult!.baziData.monthPillar.mainStar),
-                        _buildInfoRow('日柱十神', savedCase.baziResult!.baziData.dayPillar.mainStar),
-                        _buildInfoRow('时柱十神', savedCase.baziResult!.baziData.hourPillar.mainStar),
+                        const SizedBox(height: AppStyles.spacingM),
+                        // 八字排盘表格
+                        _buildBaziTable(savedCase.baziResult!),
                       ],
                       if (savedCase.aiAnalysisResults != null &&
                           savedCase.aiAnalysisResults!.isNotEmpty) ...[
@@ -935,12 +1093,14 @@ ${savedCase.userNote != null && savedCase.userNote!.isNotEmpty ? '备注：${sav
                                   'forecast': '未来五年预测',
                                   'literary_character': '文学人物比喻',
                                 };
-                                
-                                for (final entry in savedCase.aiAnalysisResults!.entries) {
-                                  final typeName = typeNames[entry.key] ?? entry.key;
+
+                                for (final entry
+                                    in savedCase.aiAnalysisResults!.entries) {
+                                  final typeName =
+                                      typeNames[entry.key] ?? entry.key;
                                   results.add('【$typeName】\n${entry.value}');
                                 }
-                                
+
                                 final content = results.join('\n\n');
                                 _copyToClipboard(content, 'AI分析结果');
                               },
@@ -1008,7 +1168,8 @@ ${savedCase.userNote != null && savedCase.userNote!.isNotEmpty ? '备注：${sav
                           const SizedBox(width: AppStyles.spacingS),
                           Expanded(
                             child: ElevatedButton(
-                              onPressed: () => _editBaziResult(savedCase, index),
+                              onPressed:
+                                  () => _editBaziResult(savedCase, index),
                               style: AppStyles.secondaryButtonStyle,
                               child: const Text('修改结果'),
                             ),
@@ -1056,9 +1217,7 @@ ${savedCase.userNote != null && savedCase.userNote!.isNotEmpty ? '备注：${sav
             ),
             const SizedBox(height: AppStyles.spacingS),
             Text(
-              _analysisHistory.isEmpty
-                  ? '去使用辅助功能或创作工坊分析吧'
-                  : '尝试调整搜索条件或标签筛选',
+              _analysisHistory.isEmpty ? '去使用辅助功能或创作工坊分析吧' : '尝试调整搜索条件或标签筛选',
               style: AppStyles.bodyMedium,
             ),
           ],
@@ -1075,37 +1234,117 @@ ${savedCase.userNote != null && savedCase.userNote!.isNotEmpty ? '备注：${sav
 
         return Container(
           margin: const EdgeInsets.only(bottom: AppStyles.spacingM),
-          decoration: AppStyles.cardDecoration,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(AppStyles.radiusL),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.08),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
+              ),
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.04),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
           child: Column(
             children: [
-              ListTile(
-                title: Text(item.displayTitle, style: AppStyles.titleSmall),
-                subtitle: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              // 上部 70% - 姓名区域
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.fromLTRB(
+                  AppStyles.spacingL,
+                  AppStyles.spacingL,
+                  AppStyles.spacingL,
+                  AppStyles.spacingS,
+                ),
+                child: Row(
                   children: [
-                    Text(
-                      _formatTime(item.createTime),
-                      style: AppStyles.bodySmall,
-                    ),
-                    if (item.baziInfo != null) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        '${item.baziInfo!.name ?? '未命名'} (${item.baziInfo!.gender == 'male' ? '男' : '女'})',
-                        style: AppStyles.bodySmall.copyWith(
-                          color: AppColors.textSecondary,
+                    Expanded(
+                      child: Text(
+                        _getAnalysisRecordDisplayName(item, index),
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black87,
                         ),
                       ),
-                    ],
+                    ),
+                    Text(
+                      _formatTime(item.createTime),
+                      style: AppStyles.bodySmall.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
                   ],
                 ),
-                trailing: Icon(
-                  isExpanded
-                      ? Icons.keyboard_arrow_up
-                      : Icons.keyboard_arrow_down,
-                  color: AppColors.textLight,
+              ),
+              // 下部 30% - 备注区域
+              if (item.userNote != null && item.userNote!.isNotEmpty)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.fromLTRB(
+                    AppStyles.spacingL,
+                    0,
+                    AppStyles.spacingL,
+                    AppStyles.spacingM,
+                  ),
+                  child: Text(
+                    item.userNote!,
+                    style: AppStyles.bodyMedium.copyWith(
+                      color: AppColors.textSecondary,
+                      height: 1.4,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
-                onTap: () => _toggleAnalysisItem(index),
-                isThreeLine: item.baziInfo != null,
+              // 展开/折叠按钮
+              Container(
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  border: Border(
+                    top: BorderSide(
+                      color: AppColors.border.withValues(alpha: 0.5),
+                      width: 0.5,
+                    ),
+                  ),
+                ),
+                child: InkWell(
+                  borderRadius: const BorderRadius.only(
+                    bottomLeft: Radius.circular(AppStyles.radiusL),
+                    bottomRight: Radius.circular(AppStyles.radiusL),
+                  ),
+                  onTap: () => _toggleAnalysisItem(index),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppStyles.spacingS,
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          isExpanded ? '收起详情' : '查看详情',
+                          style: AppStyles.bodySmall.copyWith(
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Icon(
+                          isExpanded
+                              ? Icons.keyboard_arrow_up
+                              : Icons.keyboard_arrow_down,
+                          color: AppColors.primary,
+                          size: 18,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
               if (isExpanded) ...[
                 const Divider(height: 1),
@@ -1169,24 +1408,30 @@ ${savedCase.userNote != null && savedCase.userNote!.isNotEmpty ? '备注：${sav
                             child: ElevatedButton(
                               onPressed: () {
                                 String content = '';
-                                if (item.title != null && item.title!.isNotEmpty) {
+                                if (item.title != null &&
+                                    item.title!.isNotEmpty) {
                                   content += '标题：${item.title}\n';
                                 }
-                                content += '分析类型：${_getAnalysisTypeName(item.type)}\n';
+                                content +=
+                                    '分析类型：${_getAnalysisTypeName(item.type)}\n';
                                 if (item.baziInfo != null) {
                                   final baziInfo = item.baziInfo!;
                                   content += '姓名：${baziInfo.name ?? "未设置"}\n';
                                   content += '出生日期：${baziInfo.birthDate}\n';
                                   content += '出生时间：${baziInfo.birthTime}\n';
-                                  content += '性别：${baziInfo.gender == 'male' ? '男' : '女'}\n';
+                                  content +=
+                                      '性别：${baziInfo.gender == 'male' ? '男' : '女'}\n';
                                 }
-                                if (item.functionName != null && item.functionName!.isNotEmpty) {
+                                if (item.functionName != null &&
+                                    item.functionName!.isNotEmpty) {
                                   content += '功能：${item.functionName}\n';
                                 }
-                                if (item.userNote != null && item.userNote!.isNotEmpty) {
+                                if (item.userNote != null &&
+                                    item.userNote!.isNotEmpty) {
                                   content += '备注：${item.userNote}\n';
                                 }
-                                content += '创建时间：${_formatTime(item.createTime)}\n\n';
+                                content +=
+                                    '创建时间：${_formatTime(item.createTime)}\n\n';
                                 content += '分析结果：\n${item.result}';
                                 _copyToClipboard(content, '分析记录');
                               },
@@ -1247,5 +1492,295 @@ ${savedCase.userNote != null && savedCase.userNote!.isNotEmpty ? '备注：${sav
         ],
       ),
     );
+  }
+
+  // 构建八字表格（与结果页面保持一致）
+  Widget _buildBaziTable(BaziResult baziResult) {
+    final pillars = baziResult.baziData.pillars;
+    const columnLabels = ['年柱', '月柱', '日柱', '时柱'];
+
+    return Container(
+      decoration: AppStyles.cardDecoration,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(AppStyles.spacingM),
+            decoration: const BoxDecoration(
+              color: AppColors.primary,
+              borderRadius: BorderRadius.only(
+                topLeft: Radius.circular(AppStyles.radiusM),
+                topRight: Radius.circular(AppStyles.radiusM),
+              ),
+            ),
+            child: const Row(
+              children: [
+                Text(
+                  '八字排盘',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Table(
+            border: TableBorder.all(color: AppColors.border),
+            columnWidths: const {
+              0: FixedColumnWidth(60), // 左侧标签列固定宽度
+            },
+            children: [
+              // 表头行
+              TableRow(
+                decoration: const BoxDecoration(
+                  color: AppColors.backgroundLight,
+                ),
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(AppStyles.spacingS),
+                    child: const Text(
+                      '',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                  ...columnLabels.map(
+                    (label) => Container(
+                      padding: const EdgeInsets.all(AppStyles.spacingS),
+                      child: Text(
+                        label,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              // 十神行（使用简称）
+              TableRow(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(AppStyles.spacingS),
+                    child: const Text(
+                      '十神',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                  ...pillars.map(
+                    (pillar) => Container(
+                      padding: const EdgeInsets.all(AppStyles.spacingS),
+                      child: Text(
+                        _getShishenShortName(pillar.mainStar),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppColors.primary,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              // 天干行
+              TableRow(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(AppStyles.spacingS),
+                    child: const Text(
+                      '天干',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                  ...pillars.map(
+                    (pillar) => Container(
+                      padding: const EdgeInsets.all(AppStyles.spacingS),
+                      child: Text(
+                        pillar.tianGan,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: _getTianGanColor(pillar.tianGan),
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              // 地支行
+              TableRow(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(AppStyles.spacingS),
+                    child: const Text(
+                      '地支',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                  ...pillars.map(
+                    (pillar) => Container(
+                      padding: const EdgeInsets.all(AppStyles.spacingS),
+                      child: Text(
+                        pillar.diZhi,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: _getDiZhiColor(pillar.diZhi),
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              // 藏干行
+              TableRow(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(AppStyles.spacingS),
+                    child: const Text(
+                      '藏干',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                  ...pillars.map(
+                    (pillar) => Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 2,
+                        vertical: AppStyles.spacingS,
+                      ),
+                      child: Column(
+                        children:
+                            pillar.hiddenStems
+                                .map(
+                                  (stem) => Container(
+                                    margin: const EdgeInsets.symmetric(
+                                      vertical: 1,
+                                    ),
+                                    child: Text(
+                                      stem,
+                                      style: TextStyle(
+                                        color: _getTianGanColor(stem),
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ),
+                                )
+                                .toList(),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  // 十神简称映射
+  String _getShishenShortName(String shishen) {
+    final shortNames = {
+      '正印': '正印',
+      '偏印': '偏印',
+      '正官': '正官',
+      '七杀': '七杀',
+      '正财': '正财',
+      '偏财': '偏财',
+      '食神': '食神',
+      '伤官': '伤官',
+      '比肩': '比肩',
+      '劫财': '劫财',
+    };
+    return shortNames[shishen] ?? shishen;
+  }
+
+  // 复用结果页面的颜色方法
+  Color _getTianGanColor(String tianGan) {
+    final ganColors = {
+      '甲': AppColors.wood,
+      '乙': AppColors.wood,
+      '丙': AppColors.fire,
+      '丁': AppColors.fire,
+      '戊': AppColors.earth,
+      '己': AppColors.earth,
+      '庚': AppColors.metal,
+      '辛': AppColors.metal,
+      '壬': AppColors.water,
+      '癸': AppColors.water,
+    };
+    return ganColors[tianGan] ?? AppColors.textPrimary;
+  }
+
+  Color _getDiZhiColor(String diZhi) {
+    final zhiColors = {
+      '寅': AppColors.wood,
+      '卯': AppColors.wood,
+      '巳': AppColors.fire,
+      '午': AppColors.fire,
+      '辰': AppColors.earth,
+      '戌': AppColors.earth,
+      '丑': AppColors.earth,
+      '未': AppColors.earth,
+      '申': AppColors.metal,
+      '酉': AppColors.metal,
+      '亥': AppColors.water,
+      '子': AppColors.water,
+    };
+    return zhiColors[diZhi] ?? AppColors.textPrimary;
+  }
+
+  // 生成八字案例显示名称
+  String _getBaziDisplayName(SavedBaziCase savedCase, int index) {
+    final name = savedCase.baziInfo.name;
+    if (name != null && name.trim().isNotEmpty) {
+      return name;
+    }
+    return '案例 ${index + 1}';
+  }
+
+  // 生成分析记录显示名称
+  String _getAnalysisRecordDisplayName(AnalysisHistory item, int index) {
+    String displayName = '';
+
+    // 基础名称
+    if (item.baziInfo?.name != null && item.baziInfo!.name!.trim().isNotEmpty) {
+      displayName = item.baziInfo!.name!;
+    } else {
+      displayName = '记录 ${index + 1}';
+    }
+
+    // 添加标签/类型信息
+    String tagInfo = '';
+    if (item.functionName != null && item.functionName!.isNotEmpty) {
+      tagInfo = item.functionName!;
+    } else if (item.type == 'dayun_analysis') {
+      tagInfo = '大运分析';
+    } else if (item.type == 'life_situation') {
+      tagInfo = '人生状况分析';
+    } else if (item.type == 'forecast') {
+      tagInfo = '流年预测';
+    } else if (item.type == 'basic_analysis') {
+      tagInfo = '基础分析';
+    } else if (item.type == 'literary_character') {
+      tagInfo = '文学人物比喻';
+    } else if (item.tag != null && item.tag!.isNotEmpty) {
+      tagInfo = item.tag!;
+    }
+
+    if (tagInfo.isNotEmpty) {
+      displayName += ' ($tagInfo)';
+    }
+
+    return displayName;
   }
 }
