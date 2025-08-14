@@ -614,6 +614,25 @@ ${!isUsingRealApi ? '❌ 当前使用模拟API' : '✅ 当前使用真实API'}
                         ),
                       ),
                     ],
+                    
+                    // 保存按钮
+                    const SizedBox(height: AppStyles.spacingL),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: _isLoading ? null : _saveSettings,
+                        style: AppStyles.primaryButtonStyle,
+                        child:
+                            _isLoading
+                                ? const SizedBox(
+                                  height: 20,
+                                  width: 20,
+                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                )
+                                : const Text('保存设置'),
+                      ),
+                    ),
+                    
                     const SizedBox(height: AppStyles.spacingL),
                     Row(
                       children: [
@@ -760,25 +779,6 @@ ${!isUsingRealApi ? '❌ 当前使用模拟API' : '✅ 当前使用真实API'}
                       ),
                     ),
                   ],
-                ),
-              ),
-
-              const SizedBox(height: AppStyles.spacingL),
-
-              // 保存按钮
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: _isLoading ? null : _saveSettings,
-                  style: AppStyles.primaryButtonStyle,
-                  child:
-                      _isLoading
-                          ? const SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                          : const Text('保存设置'),
                 ),
               ),
 

@@ -97,32 +97,50 @@ class _SaveCaseDialogState extends State<SaveCaseDialog> {
 
             // 基本信息显示
             Container(
-              padding: const EdgeInsets.all(AppStyles.spacingM),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceColor,
-                borderRadius: BorderRadius.circular(AppStyles.radiusM),
-              ),
+              decoration: AppStyles.cardDecoration,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    '八字信息',
-                    style: AppStyles.labelStyle.copyWith(
-                      fontWeight: FontWeight.bold,
+                  Container(
+                    padding: const EdgeInsets.all(AppStyles.spacingM),
+                    decoration: const BoxDecoration(
+                      color: AppColors.primary,
+                      borderRadius: BorderRadius.only(
+                        topLeft: Radius.circular(AppStyles.radiusM),
+                        topRight: Radius.circular(AppStyles.radiusM),
+                      ),
+                    ),
+                    child: const Row(
+                      children: [
+                        Icon(Icons.person, color: Colors.white, size: 20),
+                        SizedBox(width: AppStyles.spacingS),
+                        Text(
+                          '八字信息',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: AppStyles.spacingS),
-                  Text(
-                    '姓名: ${widget.baziInfo.name ?? "未设置"}',
-                    style: AppStyles.bodySmall,
-                  ),
-                  Text(
-                    '出生: ${widget.baziInfo.birthDate} ${widget.baziInfo.birthTime}',
-                    style: AppStyles.bodySmall,
-                  ),
-                  Text(
-                    '性别: ${widget.baziInfo.gender == 'male' ? '男' : '女'}',
-                    style: AppStyles.bodySmall,
+                  Padding(
+                    padding: const EdgeInsets.all(AppStyles.spacingM),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildInfoRow('姓名', widget.baziInfo.name ?? "未设置"),
+                        _buildInfoRow(
+                          '出生',
+                          '${widget.baziInfo.birthDate} ${widget.baziInfo.birthTime}',
+                        ),
+                        _buildInfoRow(
+                          '性别',
+                          widget.baziInfo.gender == 'male' ? '男' : '女',
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -145,52 +163,96 @@ class _SaveCaseDialogState extends State<SaveCaseDialog> {
             // AI分析结果选择
             if (widget.aiAnalysisResults != null &&
                 widget.aiAnalysisResults!.isNotEmpty) ...[
-              Text(
-                '选择要保存的AI分析结果:',
-                style: AppStyles.labelStyle.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: AppStyles.spacingS),
-              Flexible(
-                child: Container(
-                  constraints: const BoxConstraints(maxHeight: 200),
-                  child: SingleChildScrollView(
-                    child: Column(
-                      children:
-                          widget.aiAnalysisResults!.keys.map((key) {
-                            final analysis = widget.aiAnalysisResults![key]!;
-                            final displayName = _getAnalysisDisplayName(key);
-                            final preview =
-                                analysis.length > 50
-                                    ? '${analysis.substring(0, 50)}...'
-                                    : analysis;
-
-                            return CheckboxListTile(
-                              title: Text(
-                                displayName,
-                                style: AppStyles.bodyMedium,
-                              ),
-                              subtitle: Text(
-                                preview,
-                                style: AppStyles.bodySmall.copyWith(
-                                  color: AppColors.textSecondary,
-                                ),
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              value: _selectedAnalysis[key] ?? false,
-                              onChanged: (value) {
-                                setState(() {
-                                  _selectedAnalysis[key] = value ?? false;
-                                });
-                              },
-                              dense: true,
-                              activeColor: AppColors.primary,
-                            );
-                          }).toList(),
+              Container(
+                decoration: AppStyles.cardDecoration,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(AppStyles.spacingM),
+                      decoration: const BoxDecoration(
+                        color: AppColors.accent,
+                        borderRadius: BorderRadius.only(
+                          topLeft: Radius.circular(AppStyles.radiusM),
+                          topRight: Radius.circular(AppStyles.radiusM),
+                        ),
+                      ),
+                      child: const Row(
+                        children: [
+                          Icon(Icons.psychology, color: Colors.white, size: 20),
+                          SizedBox(width: AppStyles.spacingS),
+                          Text(
+                            '选择要保存的AI分析结果',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
+                    Flexible(
+                      child: Container(
+                        constraints: const BoxConstraints(maxHeight: 200),
+                        child: SingleChildScrollView(
+                          child: Column(
+                            children:
+                                widget.aiAnalysisResults!.keys.map((key) {
+                                  final analysis =
+                                      widget.aiAnalysisResults![key]!;
+                                  final displayName = _getAnalysisDisplayName(
+                                    key,
+                                  );
+                                  final preview =
+                                      analysis.length > 50
+                                          ? '${analysis.substring(0, 50)}...'
+                                          : analysis;
+
+                                  return CheckboxListTile(
+                                    title: Text(
+                                      displayName,
+                                      style: AppStyles.bodyMedium.copyWith(
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    subtitle: Container(
+                                      margin: const EdgeInsets.only(top: 4),
+                                      padding: const EdgeInsets.all(8),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.backgroundLight,
+                                        borderRadius: BorderRadius.circular(
+                                          AppStyles.radiusS,
+                                        ),
+                                      ),
+                                      child: Text(
+                                        preview,
+                                        style: AppStyles.bodySmall.copyWith(
+                                          color: AppColors.textSecondary,
+                                        ),
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                    value: _selectedAnalysis[key] ?? false,
+                                    onChanged: (value) {
+                                      setState(() {
+                                        _selectedAnalysis[key] = value ?? false;
+                                      });
+                                    },
+                                    dense: false,
+                                    activeColor: AppColors.accent,
+                                    contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: AppStyles.spacingM,
+                                      vertical: AppStyles.spacingXS,
+                                    ),
+                                  );
+                                }).toList(),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: AppStyles.spacingM),
@@ -289,5 +351,28 @@ class _SaveCaseDialogState extends State<SaveCaseDialog> {
         });
       }
     }
+  }
+
+  Widget _buildInfoRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppStyles.spacingS),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 60,
+            child: Text(
+              '$label:',
+              style: AppStyles.bodyMedium.copyWith(
+                fontWeight: FontWeight.w600,
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ),
+          const SizedBox(width: AppStyles.spacingS),
+          Expanded(child: Text(value, style: AppStyles.bodyMedium)),
+        ],
+      ),
+    );
   }
 }

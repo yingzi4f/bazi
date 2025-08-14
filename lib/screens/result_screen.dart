@@ -88,8 +88,7 @@ class _ResultScreenState extends State<ResultScreen> {
         setState(() {
           _isLoading = false;
         });
-        // 如果有缓存结果，自动开始AI分析
-        _startAIAnalysis(existingResult);
+        // 如果有缓存结果，不自动开始AI分析，等待用户手动触发
       } else {
         // 没有缓存，需要调用API计算八字
         await _loadBaziData();
@@ -160,8 +159,7 @@ class _ResultScreenState extends State<ResultScreen> {
         _isLoading = false;
       });
 
-      // 开始AI分析
-      _startAIAnalysis(apiResponse);
+      // 不自动开始AI分析，等待用户手动触发
     } catch (e) {
       print('加载八字数据错误: $e');
       setState(() {

@@ -57,8 +57,9 @@ class HistoryScreenState extends State<HistoryScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && mounted) {
-      // 应用恢复时刷新历史记录
+      // 应用恢复时刷新历史记录和标签
       _loadHistory();
+      _loadTagManager();
     }
   }
 
@@ -876,6 +877,39 @@ ${savedCase.userNote != null && savedCase.userNote!.isNotEmpty ? '备注：${sav
                         '性别',
                         baziInfo.gender == 'male' ? '男' : '女',
                       ),
+                      
+                      // 显示完整的八字分析结果
+                      if (savedCase.baziResult != null) ...[
+                        const SizedBox(height: AppStyles.spacingM),
+                        const Text(
+                          '八字分析详情',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.primary,
+                            fontSize: 16,
+                          ),
+                        ),
+                        const SizedBox(height: AppStyles.spacingS),
+                        _buildInfoRow('阴历日期', savedCase.baziResult!.baziData.lunarDate),
+                        _buildInfoRow('日主', savedCase.baziResult!.dayMaster),
+                        _buildInfoRow('年柱', '${savedCase.baziResult!.baziData.yearPillar.pillar} (${savedCase.baziResult!.baziData.yearPillar.tianGan}${savedCase.baziResult!.baziData.yearPillar.diZhi})'),
+                        _buildInfoRow('月柱', '${savedCase.baziResult!.baziData.monthPillar.pillar} (${savedCase.baziResult!.baziData.monthPillar.tianGan}${savedCase.baziResult!.baziData.monthPillar.diZhi})'),
+                        _buildInfoRow('日柱', '${savedCase.baziResult!.baziData.dayPillar.pillar} (${savedCase.baziResult!.baziData.dayPillar.tianGan}${savedCase.baziResult!.baziData.dayPillar.diZhi})'),
+                        _buildInfoRow('时柱', '${savedCase.baziResult!.baziData.hourPillar.pillar} (${savedCase.baziResult!.baziData.hourPillar.tianGan}${savedCase.baziResult!.baziData.hourPillar.diZhi})'),
+                        const SizedBox(height: AppStyles.spacingS),
+                        const Text(
+                          '十神配置',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.accent,
+                            fontSize: 14,
+                          ),
+                        ),
+                        _buildInfoRow('年柱十神', savedCase.baziResult!.baziData.yearPillar.mainStar),
+                        _buildInfoRow('月柱十神', savedCase.baziResult!.baziData.monthPillar.mainStar),
+                        _buildInfoRow('日柱十神', savedCase.baziResult!.baziData.dayPillar.mainStar),
+                        _buildInfoRow('时柱十神', savedCase.baziResult!.baziData.hourPillar.mainStar),
+                      ],
                       if (savedCase.aiAnalysisResults != null &&
                           savedCase.aiAnalysisResults!.isNotEmpty) ...[
                         const SizedBox(height: AppStyles.spacingM),
