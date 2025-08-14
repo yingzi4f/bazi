@@ -17,21 +17,38 @@ class BaziInputScreen extends StatefulWidget {
 
 class _BaziInputScreenState extends State<BaziInputScreen> {
   final _nameController = TextEditingController();
+  final _timeController = TextEditingController();
   DateTime? _selectedDate;
-  TimeOfDay? _selectedTime;
   String? _selectedGender;
   int _dayunStartAge = 3; // 默认3岁起大运
 
   @override
   void dispose() {
     _nameController.dispose();
+    _timeController.dispose();
     super.dispose();
   }
 
   bool get _canSubmit {
     return _selectedDate != null &&
-        _selectedTime != null &&
+        _timeController.text.trim().isNotEmpty &&
+        _isValidTimeFormat(_timeController.text.trim()) &&
         _selectedGender != null;
+  }
+
+  bool _isValidTimeFormat(String time) {
+    if (time.isEmpty) return false;
+    
+    // 支持 HH:mm 格式
+    final timeRegex = RegExp(r'^([0-1]?[0-9]|2[0-3]):([0-5][0-9])$');
+    if (timeRegex.hasMatch(time)) {
+      final parts = time.split(':');
+      final hour = int.parse(parts[0]);
+      final minute = int.parse(parts[1]);
+      return hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59;
+    }
+    
+    return false;
   }
 
   Future<void> _selectDate() async {
@@ -67,41 +84,6 @@ class _BaziInputScreenState extends State<BaziInputScreen> {
     }
   }
 
-  Future<void> _selectTime() async {
-    try {
-      final TimeOfDay? picked = await showTimePicker(
-        context: context,
-        initialTime: _selectedTime ?? TimeOfDay.now(),
-        helpText: '选择出生时间',
-        cancelText: '取消',
-        confirmText: '确定',
-        hourLabelText: '时',
-        minuteLabelText: '分',
-        builder: (BuildContext context, Widget? child) {
-          return MediaQuery(
-            data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
-            child: child!,
-          );
-        },
-      );
-
-      if (picked != null) {
-        setState(() {
-          _selectedTime = picked;
-        });
-      }
-    } catch (error) {
-      print('时间选择器错误: $error');
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('时间选择失败: $error'),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      }
-    }
-  }
 
   void _selectGender(String gender) {
     setState(() {
@@ -122,8 +104,7 @@ class _BaziInputScreenState extends State<BaziInputScreen> {
 
     final baziInfo = BaziInfo(
       birthDate: DateFormat('yyyy-MM-dd').format(_selectedDate!),
-      birthTime:
-          '${_selectedTime!.hour.toString().padLeft(2, '0')}:${_selectedTime!.minute.toString().padLeft(2, '0')}',
+      birthTime: _timeController.text.trim(),
       gender: _selectedGender!,
       name:
           _nameController.text.trim().isEmpty
@@ -271,47 +252,23 @@ class _BaziInputScreenState extends State<BaziInputScreen> {
                                 const SizedBox(height: AppStyles.spacingL),
 
                                 // 出生时间
-                                const Text('出生时间', style: AppStyles.labelStyle),
+                                const Text('出生时间（如：14:30）', style: AppStyles.labelStyle),
                                 const SizedBox(height: AppStyles.spacingS),
-                                InkWell(
-                                  onTap: _selectTime,
-                                  child: Container(
-                                    width: double.infinity,
-                                    padding: const EdgeInsets.all(
-                                      AppStyles.spacingM,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color:
-                                          AppStyles.inputDecoration.fillColor,
-                                      border: Border.all(
-                                        color: AppColors.border,
-                                      ),
-                                      borderRadius: BorderRadius.circular(
-                                        AppStyles.radiusM,
-                                      ),
-                                    ),
-                                    child: Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        Text(
-                                          _selectedTime != null
-                                              ? '${_selectedTime!.hour.toString().padLeft(2, '0')}:${_selectedTime!.minute.toString().padLeft(2, '0')}'
-                                              : '请选择出生时间',
-                                          style: TextStyle(
-                                            color:
-                                                _selectedTime != null
-                                                    ? AppColors.textPrimary
-                                                    : AppColors.textLight,
-                                          ),
-                                        ),
-                                        const Icon(
-                                          Icons.arrow_drop_down,
-                                          color: AppColors.textLight,
-                                        ),
-                                      ],
-                                    ),
+                                TextField(
+                                  controller: _timeController,
+                                  keyboardType: TextInputType.datetime,
+                                  decoration: AppStyles.inputDecoration.copyWith(
+                                    hintText: '请输入出生时间（如：14:30）',
+                                    errorText: _timeController.text.isNotEmpty &&
+                                            !_isValidTimeFormat(_timeController.text.trim())
+                                        ? '请输入正确的时间格式（如：14:30）'
+                                        : null,
                                   ),
+                                  onChanged: (value) {
+                                    setState(() {
+                                      // 触发界面更新以显示验证状态
+                                    });
+                                  },
                                 ),
 
                                 const SizedBox(height: AppStyles.spacingL),
