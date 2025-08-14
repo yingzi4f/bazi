@@ -12,6 +12,7 @@ BaziInfo _$BaziInfoFromJson(Map<String, dynamic> json) => BaziInfo(
   gender: json['gender'] as String,
   name: json['name'] as String?,
   timestamp: (json['timestamp'] as num).toInt(),
+  tags: (json['tags'] as List<dynamic>?)?.map((e) => e as String).toList(),
 );
 
 Map<String, dynamic> _$BaziInfoToJson(BaziInfo instance) => <String, dynamic>{
@@ -20,6 +21,7 @@ Map<String, dynamic> _$BaziInfoToJson(BaziInfo instance) => <String, dynamic>{
   'gender': instance.gender,
   'name': instance.name,
   'timestamp': instance.timestamp,
+  'tags': instance.tags,
 };
 
 BaziPillar _$BaziPillarFromJson(Map<String, dynamic> json) => BaziPillar(
@@ -108,6 +110,7 @@ AnalysisHistory _$AnalysisHistoryFromJson(Map<String, dynamic> json) =>
               : BaziInfo.fromJson(json['baziInfo'] as Map<String, dynamic>),
       userNote: json['userNote'] as String?,
       title: json['title'] as String?,
+      tag: json['tag'] as String?,
     );
 
 Map<String, dynamic> _$AnalysisHistoryToJson(AnalysisHistory instance) =>
@@ -122,6 +125,7 @@ Map<String, dynamic> _$AnalysisHistoryToJson(AnalysisHistory instance) =>
       'baziInfo': instance.baziInfo,
       'userNote': instance.userNote,
       'title': instance.title,
+      'tag': instance.tag,
     };
 
 SavedBaziCase _$SavedBaziCaseFromJson(Map<String, dynamic> json) =>
@@ -206,4 +210,17 @@ Map<String, dynamic> _$CustomPluginToJson(CustomPlugin instance) =>
       'prompt': instance.prompt,
       'createTime': instance.createTime,
       'updateTime': instance.updateTime,
+    };
+
+TagManager _$TagManagerFromJson(Map<String, dynamic> json) => TagManager(
+  baziTags:
+      (json['baziTags'] as List<dynamic>).map((e) => e as String).toList(),
+  analysisTags:
+      (json['analysisTags'] as List<dynamic>).map((e) => e as String).toList(),
+);
+
+Map<String, dynamic> _$TagManagerToJson(TagManager instance) =>
+    <String, dynamic>{
+      'baziTags': instance.baziTags,
+      'analysisTags': instance.analysisTags,
     };

@@ -12,6 +12,7 @@ class StorageService {
   static const String _dayunStartAgeKey = 'dayunStartAge';
   static const String _savedCasesKey = 'savedBaziCases';
   static const String _customPluginsKey = 'customPlugins';
+  static const String _tagManagerKey = 'tagManager';
 
   /// 保存当前八字信息
   static Future<void> saveCurrentBazi(BaziInfo baziInfo) async {
@@ -104,6 +105,39 @@ class StorageService {
 
     history.insert(0, analysis.toJson());
     await prefs.setString(_analysisHistoryKey, jsonEncode(history));
+  }
+
+  /// 保存分析到历史记录（带自动标签）
+  static Future<void> saveAnalysisToHistoryWithAutoTag(AnalysisHistory analysis) async {
+    // 自动生成标签
+    String? autoTag;
+    if (analysis.functionName != null) {
+      autoTag = analysis.functionName;
+    } else if (analysis.type.isNotEmpty) {
+      // 根据类型映射标签
+      const typeTagMap = {
+        'life_situation': '人生境况分析',
+        'forecast': '未来五年预测',
+        'literary_character': '文学人物比喻',
+        'custom': '自定义功能',
+        'labels': '人生标签分析',
+        'character': '人物比喻',
+        'basic_analysis': '基础分析',
+        'dayun_analysis': '大运分析',
+      };
+      autoTag = typeTagMap[analysis.type] ?? analysis.type;
+    }
+
+    // 创建带标签的分析记录
+    final analysisWithTag = analysis.copyWith(tag: autoTag);
+    
+    // 如果有新标签，添加到标签管理器
+    if (autoTag != null) {
+      await addAnalysisTag(autoTag);
+    }
+    
+    // 保存到历史记录
+    await saveAnalysisToHistory(analysisWithTag);
   }
 
   /// 获取分析历史记录
@@ -325,6 +359,11 @@ class StorageService {
     }
 
     await prefs.setString(_customPluginsKey, jsonEncode(plugins));
+    
+    // 同步标签：如果是新插件，添加标签
+    if (existingIndex == -1) {
+      await addAnalysisTag(plugin.name);
+    }
   }
 
   /// 获取所有自定义插件
@@ -358,13 +397,102 @@ class StorageService {
         final decoded = jsonDecode(pluginsJson);
         if (decoded is List) {
           final plugins = List<Map<String, dynamic>>.from(decoded);
+          
+          // 找到要删除的插件名称
+          String? deletedPluginName;
+          final pluginToDelete = plugins.firstWhere(
+            (pluginData) => pluginData['id'] == pluginId,
+            orElse: () => <String, dynamic>{},
+          );
+          if (pluginToDelete.isNotEmpty) {
+            deletedPluginName = pluginToDelete['name'] as String?;
+          }
+          
+          // 删除插件
           plugins.removeWhere((pluginData) => pluginData['id'] == pluginId);
           await prefs.setString(_customPluginsKey, jsonEncode(plugins));
+          
+          // 同步删除标签，并处理历史记录
+          if (deletedPluginName != null) {
+            await _handlePluginDeletion(deletedPluginName);
+          }
         }
       } catch (e) {
         print('删除插件失败: $e');
       }
     }
+  }
+
+  /// 获取标签管理器
+  static Future<TagManager> getTagManager() async {
+    final prefs = await SharedPreferences.getInstance();
+    final tagManagerJson = prefs.getString(_tagManagerKey);
+    
+    if (tagManagerJson != null) {
+      try {
+        return TagManager.fromJson(jsonDecode(tagManagerJson));
+      } catch (e) {
+        print('解析标签管理器失败: $e');
+        return TagManager.defaultTags;
+      }
+    }
+    return TagManager.defaultTags;
+  }
+
+  /// 保存标签管理器
+  static Future<void> saveTagManager(TagManager tagManager) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_tagManagerKey, jsonEncode(tagManager.toJson()));
+  }
+
+  /// 添加八字标签
+  static Future<void> addBaziTag(String tag) async {
+    final tagManager = await getTagManager();
+    final updatedTagManager = tagManager.addBaziTag(tag);
+    await saveTagManager(updatedTagManager);
+  }
+
+  /// 删除八字标签
+  static Future<void> removeBaziTag(String tag) async {
+    final tagManager = await getTagManager();
+    final updatedTagManager = tagManager.removeBaziTag(tag);
+    await saveTagManager(updatedTagManager);
+  }
+
+  /// 添加分析标签
+  static Future<void> addAnalysisTag(String tag) async {
+    final tagManager = await getTagManager();
+    final updatedTagManager = tagManager.addAnalysisTag(tag);
+    await saveTagManager(updatedTagManager);
+  }
+
+  /// 删除分析标签
+  static Future<void> removeAnalysisTag(String tag) async {
+    final tagManager = await getTagManager();
+    final updatedTagManager = tagManager.removeAnalysisTag(tag);
+    await saveTagManager(updatedTagManager);
+  }
+
+  /// 同步创意工坊插件标签
+  static Future<void> syncCustomPluginTags() async {
+    final plugins = await getCustomPlugins();
+    final tagManager = await getTagManager();
+    
+    // 获取当前分析标签
+    final currentAnalysisTags = Set<String>.from(tagManager.analysisTags);
+    
+    // 添加插件名称作为标签
+    for (final plugin in plugins) {
+      currentAnalysisTags.add(plugin.name);
+    }
+    
+    // 更新标签管理器
+    final updatedTagManager = TagManager(
+      baziTags: tagManager.baziTags,
+      analysisTags: currentAnalysisTags.toList(),
+    );
+    
+    await saveTagManager(updatedTagManager);
   }
 
   /// 清空所有数据
@@ -378,5 +506,6 @@ class StorageService {
     await prefs.remove(_isFirstLaunchKey);
     await prefs.remove(_dayunStartAgeKey);
     await prefs.remove(_customPluginsKey);
+    await prefs.remove(_tagManagerKey);
   }
 }

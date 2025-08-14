@@ -10,6 +10,7 @@ class BaziInfo {
   final String gender;
   final String? name;
   final int timestamp;
+  final List<String>? tags; // 八字案例标签
 
   const BaziInfo({
     required this.birthDate,
@@ -17,6 +18,7 @@ class BaziInfo {
     required this.gender,
     this.name,
     required this.timestamp,
+    this.tags,
   });
 
   factory BaziInfo.fromJson(Map<String, dynamic> json) =>
@@ -29,6 +31,7 @@ class BaziInfo {
     String? gender,
     String? name,
     int? timestamp,
+    List<String>? tags,
   }) {
     return BaziInfo(
       birthDate: birthDate ?? this.birthDate,
@@ -36,6 +39,7 @@ class BaziInfo {
       gender: gender ?? this.gender,
       name: name ?? this.name,
       timestamp: timestamp ?? this.timestamp,
+      tags: tags ?? this.tags,
     );
   }
 }
@@ -159,6 +163,7 @@ class AnalysisHistory {
   final BaziInfo? baziInfo; // 保存的八字信息
   final String? userNote; // 用户备注
   final String? title; // 分析记录标题
+  final String? tag; // 分析记录标签（自动生成）
 
   const AnalysisHistory({
     required this.id,
@@ -171,6 +176,7 @@ class AnalysisHistory {
     this.baziInfo,
     this.userNote,
     this.title,
+    this.tag,
   });
 
   factory AnalysisHistory.fromJson(Map<String, dynamic> json) =>
@@ -213,6 +219,7 @@ class AnalysisHistory {
     BaziInfo? baziInfo,
     String? userNote,
     String? title,
+    String? tag,
   }) {
     return AnalysisHistory(
       id: id ?? this.id,
@@ -225,6 +232,7 @@ class AnalysisHistory {
       baziInfo: baziInfo ?? this.baziInfo,
       userNote: userNote ?? this.userNote,
       title: title ?? this.title,
+      tag: tag ?? this.tag,
     );
   }
 }
@@ -379,6 +387,62 @@ class CustomPlugin {
       prompt: prompt ?? this.prompt,
       createTime: createTime ?? this.createTime,
       updateTime: updateTime ?? this.updateTime,
+    );
+  }
+}
+
+/// 标签管理数据模型
+@JsonSerializable()
+class TagManager {
+  final List<String> baziTags; // 八字案例标签列表
+  final List<String> analysisTags; // 分析记录标签列表
+
+  const TagManager({
+    required this.baziTags,
+    required this.analysisTags,
+  });
+
+  factory TagManager.fromJson(Map<String, dynamic> json) =>
+      _$TagManagerFromJson(json);
+  Map<String, dynamic> toJson() => _$TagManagerToJson(this);
+
+  /// 默认标签管理器
+  static const TagManager defaultTags = TagManager(
+    baziTags: ['家人', '朋友', '工作', '客户', '学习案例'],
+    analysisTags: ['人生境况分析', '未来五年预测', '文学人物比喻', '其他'],
+  );
+
+  /// 添加八字标签
+  TagManager addBaziTag(String tag) {
+    if (baziTags.contains(tag)) return this;
+    return TagManager(
+      baziTags: [...baziTags, tag],
+      analysisTags: analysisTags,
+    );
+  }
+
+  /// 删除八字标签
+  TagManager removeBaziTag(String tag) {
+    return TagManager(
+      baziTags: baziTags.where((t) => t != tag).toList(),
+      analysisTags: analysisTags,
+    );
+  }
+
+  /// 添加分析标签
+  TagManager addAnalysisTag(String tag) {
+    if (analysisTags.contains(tag)) return this;
+    return TagManager(
+      baziTags: baziTags,
+      analysisTags: [...analysisTags, tag],
+    );
+  }
+
+  /// 删除分析标签
+  TagManager removeAnalysisTag(String tag) {
+    return TagManager(
+      baziTags: baziTags,
+      analysisTags: analysisTags.where((t) => t != tag).toList(),
     );
   }
 }

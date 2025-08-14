@@ -21,19 +21,33 @@ class HistoryScreenState extends State<HistoryScreen>
   List<AnalysisHistory> _analysisHistory = [];
   final Set<int> _expandedBaziItems = <int>{};
   final Set<int> _expandedAnalysisItems = <int>{};
+  
+  // 搜索和过滤
+  final TextEditingController _searchController = TextEditingController();
+  String _searchText = '';
+  String? _selectedBaziTag;
+  String? _selectedAnalysisTag;
+  TagManager _tagManager = TagManager.defaultTags;
+  
+  // 过滤后的列表
+  List<SavedBaziCase> _filteredSavedCases = [];
+  List<AnalysisHistory> _filteredAnalysisHistory = [];
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
     WidgetsBinding.instance.addObserver(this);
+    _searchController.addListener(_onSearchChanged);
     _loadHistory();
+    _loadTagManager();
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _tabController.dispose();
+    _searchController.dispose();
     super.dispose();
   }
 
@@ -52,7 +66,51 @@ class HistoryScreenState extends State<HistoryScreen>
     setState(() {
       _savedCases = savedCases;
       _analysisHistory = analysisHistory;
+      _applyFilters();
     });
+  }
+
+  Future<void> _loadTagManager() async {
+    final tagManager = await StorageService.getTagManager();
+    setState(() {
+      _tagManager = tagManager;
+    });
+  }
+
+  void _onSearchChanged() {
+    setState(() {
+      _searchText = _searchController.text.toLowerCase();
+      _applyFilters();
+    });
+  }
+
+  void _applyFilters() {
+    // 过滤八字案例
+    _filteredSavedCases = _savedCases.where((case_) {
+      final matchesSearch = _searchText.isEmpty ||
+          case_.baziInfo.name?.toLowerCase().contains(_searchText) == true ||
+          case_.userNote?.toLowerCase().contains(_searchText) == true ||
+          case_.displayTitle.toLowerCase().contains(_searchText);
+      
+      final matchesTag = _selectedBaziTag == null ||
+          case_.baziInfo.tags?.contains(_selectedBaziTag) == true;
+      
+      return matchesSearch && matchesTag;
+    }).toList();
+
+    // 过滤分析记录
+    _filteredAnalysisHistory = _analysisHistory.where((analysis) {
+      final matchesSearch = _searchText.isEmpty ||
+          analysis.displayTitle.toLowerCase().contains(_searchText) ||
+          analysis.functionName?.toLowerCase().contains(_searchText) == true ||
+          analysis.baziInfo?.name?.toLowerCase().contains(_searchText) == true;
+      
+      final matchesTag = _selectedAnalysisTag == null ||
+          analysis.tag == _selectedAnalysisTag ||
+          analysis.functionName == _selectedAnalysisTag;
+      
+      return matchesSearch && matchesTag;
+    }).toList();
   }
 
   String _formatTime(String timeString) {
@@ -255,28 +313,151 @@ class HistoryScreenState extends State<HistoryScreen>
       ),
       body: Container(
         color: AppColors.background,
-        child: TabBarView(
-          controller: _tabController,
-          children: [_buildBaziHistoryTab(), _buildAnalysisHistoryTab()],
+        child: Column(
+          children: [
+            // 搜索栏
+            _buildSearchBar(),
+            // 标签过滤栏
+            _buildTagFilterBar(),
+            // 内容区域
+            Expanded(
+              child: TabBarView(
+                controller: _tabController,
+                children: [_buildBaziHistoryTab(), _buildAnalysisHistoryTab()],
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 
+  Widget _buildSearchBar() {
+    return Container(
+      padding: const EdgeInsets.all(AppStyles.spacingM),
+      child: TextField(
+        controller: _searchController,
+        decoration: InputDecoration(
+          hintText: '搜索姓名、备注、标题...',
+          prefixIcon: const Icon(Icons.search),
+          suffixIcon: _searchText.isNotEmpty
+              ? IconButton(
+                  icon: const Icon(Icons.clear),
+                  onPressed: () {
+                    _searchController.clear();
+                  },
+                )
+              : null,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(AppStyles.radiusM),
+          ),
+          filled: true,
+          fillColor: Colors.white,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTagFilterBar() {
+    return Container(
+      height: 50,
+      child: TabBarView(
+        controller: _tabController,
+        children: [
+          // 八字案例标签栏
+          _buildBaziTagFilter(),
+          // 分析记录标签栏
+          _buildAnalysisTagFilter(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBaziTagFilter() {
+    final tags = ['全部', ..._tagManager.baziTags];
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: AppStyles.spacingM),
+      child: ListView.builder(
+        scrollDirection: Axis.horizontal,
+        itemCount: tags.length,
+        itemBuilder: (context, index) {
+          final tag = tags[index];
+          final isSelected = (tag == '全部' && _selectedBaziTag == null) ||
+              _selectedBaziTag == tag;
+          
+          return Container(
+            margin: const EdgeInsets.only(right: AppStyles.spacingS),
+            child: FilterChip(
+              label: Text(tag),
+              selected: isSelected,
+              onSelected: (selected) {
+                setState(() {
+                  _selectedBaziTag = tag == '全部' ? null : tag;
+                  _applyFilters();
+                });
+              },
+              selectedColor: AppColors.primary,
+              labelStyle: TextStyle(
+                color: isSelected ? Colors.white : AppColors.textPrimary,
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildAnalysisTagFilter() {
+    final tags = ['全部', ..._tagManager.analysisTags];
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: AppStyles.spacingM),
+      child: ListView.builder(
+        scrollDirection: Axis.horizontal,
+        itemCount: tags.length,
+        itemBuilder: (context, index) {
+          final tag = tags[index];
+          final isSelected = (tag == '全部' && _selectedAnalysisTag == null) ||
+              _selectedAnalysisTag == tag;
+          
+          return Container(
+            margin: const EdgeInsets.only(right: AppStyles.spacingS),
+            child: FilterChip(
+              label: Text(tag),
+              selected: isSelected,
+              onSelected: (selected) {
+                setState(() {
+                  _selectedAnalysisTag = tag == '全部' ? null : tag;
+                  _applyFilters();
+                });
+              },
+              selectedColor: AppColors.primary,
+              labelStyle: TextStyle(
+                color: isSelected ? Colors.white : AppColors.textPrimary,
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   Widget _buildBaziHistoryTab() {
-    if (_savedCases.isEmpty) {
-      return const Center(
+    if (_filteredSavedCases.isEmpty) {
+      return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(Icons.history_outlined, size: 80, color: AppColors.textLight),
-            SizedBox(height: AppStyles.spacingL),
+            const SizedBox(height: AppStyles.spacingL),
             Text(
-              '暂无八字案例',
-              style: TextStyle(fontSize: 18, color: AppColors.textLight),
+              _savedCases.isEmpty ? '暂无八字案例' : '没有找到匹配的案例',
+              style: const TextStyle(fontSize: 18, color: AppColors.textLight),
             ),
-            SizedBox(height: AppStyles.spacingS),
-            Text('去录入八字信息开始分析吧', style: AppStyles.bodyMedium),
+            const SizedBox(height: AppStyles.spacingS),
+            Text(
+              _savedCases.isEmpty ? '去录入八字信息开始分析吧' : '尝试调整搜索条件或标签筛选',
+              style: AppStyles.bodyMedium,
+            ),
           ],
         ),
       );
@@ -284,9 +465,9 @@ class HistoryScreenState extends State<HistoryScreen>
 
     return ListView.builder(
       padding: const EdgeInsets.all(AppStyles.spacingM),
-      itemCount: _savedCases.length,
+      itemCount: _filteredSavedCases.length,
       itemBuilder: (context, index) {
-        final savedCase = _savedCases[index];
+        final savedCase = _filteredSavedCases[index];
         final isExpanded = _expandedBaziItems.contains(index);
         final baziInfo = savedCase.baziInfo;
 
@@ -404,23 +585,28 @@ class HistoryScreenState extends State<HistoryScreen>
   }
 
   Widget _buildAnalysisHistoryTab() {
-    if (_analysisHistory.isEmpty) {
-      return const Center(
+    if (_filteredAnalysisHistory.isEmpty) {
+      return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
+            const Icon(
               Icons.analytics_outlined,
               size: 80,
               color: AppColors.textLight,
             ),
-            SizedBox(height: AppStyles.spacingL),
+            const SizedBox(height: AppStyles.spacingL),
             Text(
-              '暂无分析记录',
-              style: TextStyle(fontSize: 18, color: AppColors.textLight),
+              _analysisHistory.isEmpty ? '暂无分析记录' : '没有找到匹配的记录',
+              style: const TextStyle(fontSize: 18, color: AppColors.textLight),
             ),
-            SizedBox(height: AppStyles.spacingS),
-            Text('去使用辅助功能或创作工坊分析吧', style: AppStyles.bodyMedium),
+            const SizedBox(height: AppStyles.spacingS),
+            Text(
+              _analysisHistory.isEmpty
+                  ? '去使用辅助功能或创作工坊分析吧'
+                  : '尝试调整搜索条件或标签筛选',
+              style: AppStyles.bodyMedium,
+            ),
           ],
         ),
       );
@@ -428,9 +614,9 @@ class HistoryScreenState extends State<HistoryScreen>
 
     return ListView.builder(
       padding: const EdgeInsets.all(AppStyles.spacingM),
-      itemCount: _analysisHistory.length,
+      itemCount: _filteredAnalysisHistory.length,
       itemBuilder: (context, index) {
-        final item = _analysisHistory[index];
+        final item = _filteredAnalysisHistory[index];
         final isExpanded = _expandedAnalysisItems.contains(index);
 
         return Container(

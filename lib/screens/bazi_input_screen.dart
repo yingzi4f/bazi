@@ -7,6 +7,7 @@ import '../services/storage_service.dart';
 // import '../services/dart_bazi_calculator.dart';
 import 'result_screen.dart';
 import 'settings_screen.dart';
+import '../widgets/tag_selector.dart';
 
 class BaziInputScreen extends StatefulWidget {
   const BaziInputScreen({super.key});
@@ -21,6 +22,7 @@ class _BaziInputScreenState extends State<BaziInputScreen> {
   DateTime? _selectedDate;
   String? _selectedGender;
   int _dayunStartAge = 3; // 默认3岁起大运
+  List<String> _selectedTags = []; // 选择的标签
 
   @override
   void dispose() {
@@ -111,6 +113,7 @@ class _BaziInputScreenState extends State<BaziInputScreen> {
               ? null
               : _nameController.text.trim(),
       timestamp: DateTime.now().millisecondsSinceEpoch,
+      tags: _selectedTags.isEmpty ? null : _selectedTags,
     );
 
     // 保存到本地存储，同时保存大运起始年龄
@@ -420,6 +423,19 @@ class _BaziInputScreenState extends State<BaziInputScreen> {
                               ],
                             ),
                           ),
+                        ),
+
+                        const SizedBox(height: AppStyles.spacingL),
+
+                        // 标签选择
+                        TagSelector(
+                          selectedTags: _selectedTags,
+                          onTagsChanged: (tags) {
+                            setState(() {
+                              _selectedTags = tags;
+                            });
+                          },
+                          hintText: '选择标签（可选）',
                         ),
 
                         const SizedBox(height: AppStyles.spacingL),

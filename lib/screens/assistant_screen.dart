@@ -7,6 +7,7 @@ import '../services/storage_service.dart';
 import '../services/api_service.dart';
 import '../services/bazi_api_service.dart';
 import '../widgets/save_analysis_dialog.dart';
+import '../widgets/bazi_case_selector.dart';
 
 class AssistantScreen extends StatefulWidget {
   const AssistantScreen({super.key});
@@ -20,6 +21,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
   String? _dayMaster;
   int _currentAge = 0;
   bool _hasValidBazi = false;
+  SavedBaziCase? _selectedCase; // 选中的八字案例
 
   @override
   void initState() {
@@ -151,13 +153,18 @@ class _AssistantScreenState extends State<AssistantScreen> {
           _buildBaziInfoCard(),
           const SizedBox(height: AppStyles.spacingL),
 
-          // 八字管理功能
-          _buildFunctionCard(
-            title: '载入其他八字案例',
-            subtitle: '从保存的案例中选择并载入八字信息',
-            icon: Icons.folder_open,
-            color: AppColors.primaryLight,
-            onTap: _showLoadCaseDialog,
+          // 八字案例选择器
+          BaziCaseSelector(
+            selectedCase: _selectedCase,
+            onCaseSelected: (case_) {
+              setState(() {
+                _selectedCase = case_;
+              });
+              if (case_ != null) {
+                _loadSelectedCase(case_);
+              }
+            },
+            hintText: '选择要载入的八字案例',
           ),
           const SizedBox(height: AppStyles.spacingL),
 
@@ -525,10 +532,11 @@ class _LifeSituationDialog extends StatefulWidget {
 class __LifeSituationDialogState extends State<_LifeSituationDialog> {
   final Set<String> _selectedTags = <String>{};
   final TextEditingController _careerController = TextEditingController();
+  final TextEditingController _newTagController = TextEditingController();
   String _analysisResult = '';
   bool _isAnalyzing = false;
 
-  final List<String> _availableTags = [
+  List<String> _availableTags = [
     '已婚',
     '未婚',
     '异性恋',
@@ -549,7 +557,24 @@ class __LifeSituationDialogState extends State<_LifeSituationDialog> {
   @override
   void dispose() {
     _careerController.dispose();
+    _newTagController.dispose();
     super.dispose();
+  }
+
+  void _showTagManagementDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => _TagManagementDialog(
+        availableTags: List.from(_availableTags),
+        onTagsChanged: (updatedTags) {
+          setState(() {
+            _availableTags = updatedTags;
+            // 移除已删除标签的选择状态
+            _selectedTags.removeWhere((tag) => !_availableTags.contains(tag));
+          });
+        },
+      ),
+    );
   }
 
   @override
@@ -586,7 +611,20 @@ class __LifeSituationDialogState extends State<_LifeSituationDialog> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('请选择您的标签：', style: AppStyles.labelStyle),
+                    Row(
+                      children: [
+                        const Text('请选择您的标签：', style: AppStyles.labelStyle),
+                        const Spacer(),
+                        TextButton.icon(
+                          onPressed: _showTagManagementDialog,
+                          icon: const Icon(Icons.edit, size: 16),
+                          label: const Text('管理标签'),
+                          style: TextButton.styleFrom(
+                            foregroundColor: AppColors.primary,
+                          ),
+                        ),
+                      ],
+                    ),
                     const SizedBox(height: AppStyles.spacingS),
                     Wrap(
                       spacing: AppStyles.spacingS,
@@ -768,7 +806,7 @@ class __LifeSituationDialogState extends State<_LifeSituationDialog> {
           userNote: result.trim().isEmpty ? null : result.trim(),
         );
 
-        await StorageService.saveAnalysisToHistory(analysis);
+        await StorageService.saveAnalysisToHistoryWithAutoTag(analysis);
 
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -978,7 +1016,7 @@ class __ForecastDialogState extends State<_ForecastDialog> {
           userNote: result.trim().isEmpty ? null : result.trim(),
         );
 
-        await StorageService.saveAnalysisToHistory(analysis);
+        await StorageService.saveAnalysisToHistoryWithAutoTag(analysis);
 
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -1192,7 +1230,7 @@ class __CharacterAnalogyDialogState extends State<_CharacterAnalogyDialog> {
           userNote: result.trim().isEmpty ? null : result.trim(),
         );
 
-        await StorageService.saveAnalysisToHistory(analysis);
+        await StorageService.saveAnalysisToHistoryWithAutoTag(analysis);
 
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -1287,6 +1325,214 @@ class _CaseSelectionDialog extends StatelessWidget {
                   );
                 },
               ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 标签管理对话框
+class _TagManagementDialog extends StatefulWidget {
+  final List<String> availableTags;
+  final Function(List<String>) onTagsChanged;
+
+  const _TagManagementDialog({
+    required this.availableTags,
+    required this.onTagsChanged,
+  });
+
+  @override
+  State<_TagManagementDialog> createState() => _TagManagementDialogState();
+}
+
+class _TagManagementDialogState extends State<_TagManagementDialog> {
+  late List<String> _tags;
+  final TextEditingController _newTagController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _tags = List.from(widget.availableTags);
+  }
+
+  @override
+  void dispose() {
+    _newTagController.dispose();
+    super.dispose();
+  }
+
+  void _addNewTag() {
+    final newTag = _newTagController.text.trim();
+    if (newTag.isNotEmpty && !_tags.contains(newTag)) {
+      setState(() {
+        _tags.add(newTag);
+        _newTagController.clear();
+      });
+    }
+  }
+
+  void _deleteTag(int index) {
+    setState(() {
+      _tags.removeAt(index);
+    });
+  }
+
+  void _moveTagUp(int index) {
+    if (index > 0) {
+      setState(() {
+        final tag = _tags.removeAt(index);
+        _tags.insert(index - 1, tag);
+      });
+    }
+  }
+
+  void _moveTagDown(int index) {
+    if (index < _tags.length - 1) {
+      setState(() {
+        final tag = _tags.removeAt(index);
+        _tags.insert(index + 1, tag);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      child: Container(
+        width: MediaQuery.of(context).size.width * 0.9,
+        height: MediaQuery.of(context).size.height * 0.7,
+        padding: const EdgeInsets.all(AppStyles.spacingM),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // 标题
+            Row(
+              children: [
+                const Icon(Icons.label, color: AppColors.primary),
+                const SizedBox(width: AppStyles.spacingS),
+                const Text(
+                  '标签管理',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                const Spacer(),
+                IconButton(
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(Icons.close),
+                ),
+              ],
+            ),
+            const Divider(),
+
+            // 添加新标签
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _newTagController,
+                    decoration: const InputDecoration(
+                      hintText: '输入新标签',
+                      border: OutlineInputBorder(),
+                      isDense: true,
+                    ),
+                    onSubmitted: (_) => _addNewTag(),
+                  ),
+                ),
+                const SizedBox(width: AppStyles.spacingS),
+                ElevatedButton(
+                  onPressed: _addNewTag,
+                  style: AppStyles.primaryButtonStyle,
+                  child: const Text('添加'),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppStyles.spacingM),
+
+            // 标签列表
+            const Text('标签列表（可拖拽排序）：', style: AppStyles.labelStyle),
+            const SizedBox(height: AppStyles.spacingS),
+            Expanded(
+              child: _tags.isEmpty
+                  ? const Center(
+                      child: Text(
+                        '暂无标签',
+                        style: AppStyles.bodyMedium,
+                      ),
+                    )
+                  : ReorderableListView.builder(
+                      itemCount: _tags.length,
+                      onReorder: (oldIndex, newIndex) {
+                        setState(() {
+                          if (newIndex > oldIndex) {
+                            newIndex -= 1;
+                          }
+                          final tag = _tags.removeAt(oldIndex);
+                          _tags.insert(newIndex, tag);
+                        });
+                      },
+                      itemBuilder: (context, index) {
+                        final tag = _tags[index];
+                        return Card(
+                          key: ValueKey(tag),
+                          margin: const EdgeInsets.only(bottom: AppStyles.spacingXS),
+                          child: ListTile(
+                            title: Text(tag),
+                            leading: const Icon(Icons.drag_handle),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  icon: const Icon(Icons.keyboard_arrow_up),
+                                  onPressed: index > 0 ? () => _moveTagUp(index) : null,
+                                  tooltip: '上移',
+                                ),
+                                IconButton(
+                                  icon: const Icon(Icons.keyboard_arrow_down),
+                                  onPressed: index < _tags.length - 1 
+                                      ? () => _moveTagDown(index) 
+                                      : null,
+                                  tooltip: '下移',
+                                ),
+                                IconButton(
+                                  icon: const Icon(Icons.delete, color: Colors.red),
+                                  onPressed: () => _deleteTag(index),
+                                  tooltip: '删除',
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+            ),
+
+            // 底部按钮
+            const SizedBox(height: AppStyles.spacingM),
+            Row(
+              children: [
+                Expanded(
+                  child: TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text('取消'),
+                  ),
+                ),
+                const SizedBox(width: AppStyles.spacingM),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: () {
+                      widget.onTagsChanged(_tags);
+                      Navigator.pop(context);
+                    },
+                    style: AppStyles.primaryButtonStyle,
+                    child: const Text('保存'),
+                  ),
+                ),
+              ],
             ),
           ],
         ),

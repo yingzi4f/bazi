@@ -7,6 +7,7 @@ import '../services/storage_service.dart';
 import '../services/api_service.dart';
 import '../services/bazi_api_service.dart';
 import '../widgets/save_analysis_dialog.dart';
+import '../widgets/bazi_case_selector.dart';
 
 class WorkshopScreen extends StatefulWidget {
   const WorkshopScreen({super.key});
@@ -32,6 +33,8 @@ class _WorkshopScreenState extends State<WorkshopScreen> {
 
     try {
       final plugins = await StorageService.getCustomPlugins();
+      // 同步插件标签
+      await StorageService.syncCustomPluginTags();
       setState(() {
         _plugins = plugins;
         _isLoading = false;
@@ -618,6 +621,7 @@ class _PluginRunnerDialogState extends State<_PluginRunnerDialog> {
   String? _dayMaster;
   bool _hasValidBazi = false;
   int _currentAge = 0;
+  SavedBaziCase? _selectedCase; // 选中的八字案例
 
   @override
   void initState() {
@@ -736,7 +740,7 @@ class _PluginRunnerDialogState extends State<_PluginRunnerDialog> {
           userNote: result.trim().isEmpty ? null : result.trim(),
         );
 
-        await StorageService.saveAnalysisToHistory(analysisHistory);
+        await StorageService.saveAnalysisToHistoryWithAutoTag(analysisHistory);
 
         if (mounted) {
           Navigator.of(context).pop();
@@ -1013,27 +1017,17 @@ class _PluginRunnerDialogState extends State<_PluginRunnerDialog> {
             const SizedBox(height: AppStyles.spacingS),
             const Text('运行插件前请先选择要分析的八字信息', style: AppStyles.bodySmall),
             const SizedBox(height: AppStyles.spacingM),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () {
-                      Navigator.pop(context);
-                    },
-                    icon: const Icon(Icons.home, size: 18),
-                    label: const Text('返回主页'),
-                  ),
-                ),
-                const SizedBox(width: AppStyles.spacingS),
-                Expanded(
-                  child: ElevatedButton.icon(
-                    onPressed: _showLoadCaseDialog,
-                    style: AppStyles.primaryButtonStyle,
-                    icon: const Icon(Icons.folder_open, size: 18),
-                    label: const Text('载入案例'),
-                  ),
-                ),
-              ],
+            BaziCaseSelector(
+              selectedCase: _selectedCase,
+              onCaseSelected: (case_) {
+                setState(() {
+                  _selectedCase = case_;
+                });
+                if (case_ != null) {
+                  _loadSelectedCase(case_);
+                }
+              },
+              hintText: '选择要分析的八字案例',
             ),
           ],
         ),
