@@ -180,7 +180,7 @@ class HistoryScreenState extends State<HistoryScreen>
     }
   }
 
-  Future<void> _editBaziCase(SavedBaziCase savedCase, int index) async {
+  Future<void> _editBaziInfo(SavedBaziCase savedCase, int index) async {
     final nameController = TextEditingController(text: savedCase.baziInfo.name ?? '');
     final noteController = TextEditingController(text: savedCase.userNote ?? '');
     final birthDateController = TextEditingController(text: savedCase.baziInfo.birthDate);
@@ -192,7 +192,7 @@ class HistoryScreenState extends State<HistoryScreen>
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setState) => AlertDialog(
-          title: const Text('修改八字案例'),
+          title: const Text('修改八字信息'),
           content: SizedBox(
             width: double.maxFinite,
             child: SingleChildScrollView(
@@ -293,11 +293,121 @@ class HistoryScreenState extends State<HistoryScreen>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('修改成功'),
+            content: Text('八字信息修改成功'),
             behavior: SnackBarBehavior.floating,
           ),
         );
       }
+    }
+  }
+
+  Future<void> _editBaziResult(SavedBaziCase savedCase, int index) async {
+    // 检查是否有分析结果
+    if (savedCase.aiAnalysisResults == null || savedCase.aiAnalysisResults!.isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('该案例暂无分析结果可修改'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+      return;
+    }
+
+    // 收集所有AI分析结果用于编辑
+    final Map<String, TextEditingController> controllers = {};
+    final Map<String, String> analysisTypeNames = {
+      'basic_analysis': '基础分析',
+      'dayun_analysis': '大运分析',
+      'life_situation': '人生境况分析',
+      'forecast': '未来五年预测',
+      'literary_character': '文学人物比喻',
+    };
+
+    // 为每个AI分析结果创建控制器
+    for (final entry in savedCase.aiAnalysisResults!.entries) {
+      controllers[entry.key] = TextEditingController(text: entry.value);
+    }
+
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('修改分析结果'),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: controllers.entries.map((entry) {
+                final analysisType = entry.key;
+                final controller = entry.value;
+                final displayName = analysisTypeNames[analysisType] ?? analysisType;
+                
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: TextField(
+                    controller: controller,
+                    decoration: InputDecoration(
+                      labelText: displayName,
+                      border: const OutlineInputBorder(),
+                    ),
+                    maxLines: 6,
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('取消'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('保存'),
+          ),
+        ],
+      ),
+    );
+
+    if (result == true) {
+      // 收集修改后的分析结果
+      final Map<String, String> updatedResults = {};
+      for (final entry in controllers.entries) {
+        final text = entry.value.text.trim();
+        if (text.isNotEmpty) {
+          updatedResults[entry.key] = text;
+        }
+      }
+
+      final updatedCase = SavedBaziCase(
+        id: savedCase.id,
+        baziInfo: savedCase.baziInfo,
+        baziResult: savedCase.baziResult,
+        userNote: savedCase.userNote,
+        aiAnalysisResults: updatedResults,
+        createTime: savedCase.createTime,
+        updateTime: DateTime.now().toIso8601String(),
+      );
+
+      await StorageService.saveBaziCase(updatedCase);
+      await _loadHistory();
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('分析结果修改成功'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
+
+    // 清理控制器
+    for (final controller in controllers.values) {
+      controller.dispose();
     }
   }
 
@@ -730,6 +840,35 @@ class HistoryScreenState extends State<HistoryScreen>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      // 八字信息标题与复制按钮
+                      Row(
+                        children: [
+                          const Text(
+                            '八字信息',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.primary,
+                              fontSize: 16,
+                            ),
+                          ),
+                          const SizedBox(width: AppStyles.spacingS),
+                          IconButton(
+                            onPressed: () {
+                              final content = '''姓名：${baziInfo.name ?? '未设置'}
+出生日期：${baziInfo.birthDate}
+出生时间：${baziInfo.birthTime}
+性别：${baziInfo.gender == 'male' ? '男' : '女'}
+${savedCase.userNote != null && savedCase.userNote!.isNotEmpty ? '备注：${savedCase.userNote}' : ''}''';
+                              _copyToClipboard(content, '八字信息');
+                            },
+                            icon: const Icon(Icons.copy, size: 18),
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(),
+                            tooltip: '复制八字信息',
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppStyles.spacingS),
                       _buildInfoRow('姓名', baziInfo.name ?? '未设置'),
                       _buildInfoRow('出生日期', baziInfo.birthDate),
                       _buildInfoRow('出生时间', baziInfo.birthTime),
@@ -740,12 +879,43 @@ class HistoryScreenState extends State<HistoryScreen>
                       if (savedCase.aiAnalysisResults != null &&
                           savedCase.aiAnalysisResults!.isNotEmpty) ...[
                         const SizedBox(height: AppStyles.spacingM),
-                        const Text(
-                          'AI分析结果：',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.primary,
-                          ),
+                        // AI分析结果标题与复制按钮
+                        Row(
+                          children: [
+                            const Text(
+                              'AI分析结果',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.primary,
+                                fontSize: 16,
+                              ),
+                            ),
+                            const SizedBox(width: AppStyles.spacingS),
+                            IconButton(
+                              onPressed: () {
+                                final results = <String>[];
+                                final typeNames = {
+                                  'basic_analysis': '基础分析',
+                                  'dayun_analysis': '大运分析',
+                                  'life_situation': '人生境况分析',
+                                  'forecast': '未来五年预测',
+                                  'literary_character': '文学人物比喻',
+                                };
+                                
+                                for (final entry in savedCase.aiAnalysisResults!.entries) {
+                                  final typeName = typeNames[entry.key] ?? entry.key;
+                                  results.add('【$typeName】\n${entry.value}');
+                                }
+                                
+                                final content = results.join('\n\n');
+                                _copyToClipboard(content, 'AI分析结果');
+                              },
+                              icon: const Icon(Icons.copy, size: 18),
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(),
+                              tooltip: '复制分析结果',
+                            ),
+                          ],
                         ),
                         const SizedBox(height: AppStyles.spacingS),
                         ...savedCase.aiAnalysisResults!.entries.map(
@@ -796,16 +966,17 @@ class HistoryScreenState extends State<HistoryScreen>
                           const SizedBox(width: AppStyles.spacingS),
                           Expanded(
                             child: ElevatedButton(
-                              onPressed: () {
-                                final content = '''姓名：${savedCase.baziInfo.name ?? '未设置'}
-出生日期：${savedCase.baziInfo.birthDate}
-出生时间：${savedCase.baziInfo.birthTime}
-性别：${savedCase.baziInfo.gender == 'male' ? '男' : '女'}
-${savedCase.userNote != null && savedCase.userNote!.isNotEmpty ? '备注：${savedCase.userNote}' : ''}''';
-                                _copyToClipboard(content, '八字案例信息');
-                              },
+                              onPressed: () => _editBaziInfo(savedCase, index),
                               style: AppStyles.secondaryButtonStyle,
-                              child: const Text('复制'),
+                              child: const Text('修改八字'),
+                            ),
+                          ),
+                          const SizedBox(width: AppStyles.spacingS),
+                          Expanded(
+                            child: ElevatedButton(
+                              onPressed: () => _editBaziResult(savedCase, index),
+                              style: AppStyles.secondaryButtonStyle,
+                              child: const Text('修改结果'),
                             ),
                           ),
                         ],
@@ -813,14 +984,6 @@ ${savedCase.userNote != null && savedCase.userNote!.isNotEmpty ? '备注：${sav
                       const SizedBox(height: AppStyles.spacingS),
                       Row(
                         children: [
-                          Expanded(
-                            child: ElevatedButton(
-                              onPressed: () => _editBaziCase(savedCase, index),
-                              style: AppStyles.secondaryButtonStyle,
-                              child: const Text('修改'),
-                            ),
-                          ),
-                          const SizedBox(width: AppStyles.spacingS),
                           Expanded(
                             child: ElevatedButton(
                               onPressed: () => _deleteBaziItem(index),
