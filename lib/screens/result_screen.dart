@@ -985,18 +985,11 @@ class _ResultScreenState extends State<ResultScreen> {
             )
           else
             ...(_dayunAnalyses.asMap().entries.map((entry) {
-              final index = entry.key;
               final analysis = entry.value;
-              final dayun = _baziResult!.dayunData[index];
 
-              return ExpansionTile(
-                title: Text('${dayun.pillar} (${dayun.ageRange})'),
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.all(AppStyles.spacingM),
-                    child: Text(analysis, style: AppStyles.bodyMedium),
-                  ),
-                ],
+              return Padding(
+                padding: const EdgeInsets.all(AppStyles.spacingM),
+                child: Text(analysis, style: AppStyles.bodyMedium),
               );
             }).toList()),
         ],

@@ -20,6 +20,15 @@ class DeepSeekApiService {
   factory DeepSeekApiService() => _instance;
   DeepSeekApiService._internal();
 
+  /// 过滤Markdown符号（# 和 *）
+  String _filterMarkdownSymbols(String text) {
+    return text
+        .replaceAll(RegExp(r'#{1,6}\s*'), '') // 移除标题符号 (#, ##, ### 等)
+        .replaceAll(RegExp(r'\*{1,3}'), '') // 移除星号 (*, **, ***)
+        .replaceAll(RegExp(r'\n\s*\n'), '\n') // 合并多个换行为单个换行
+        .trim(); // 移除首尾空白
+  }
+
   /// 从设置中加载API密钥
   Future<void> loadApiKeyFromSettings() async {
     try {
@@ -243,9 +252,10 @@ class DeepSeekApiService {
                 choice['message'] is Map<String, dynamic> &&
                 choice['message']['content'] is String) {
               final assistantMessage = choice['message']['content'] as String;
-              addMessage('assistant', assistantMessage);
+              final filteredMessage = _filterMarkdownSymbols(assistantMessage);
+              addMessage('assistant', filteredMessage);
               print('API请求成功，尝试 ${attempt + 1}/$maxRetries');
-              return assistantMessage;
+              return filteredMessage;
             } else {
               throw Exception('API响应格式错误：消息内容格式不正确');
             }
@@ -528,6 +538,15 @@ class MockApiService {
   String? _currentConversationId;
   final List<Map<String, String>> _conversationHistory = [];
 
+  /// 过滤Markdown符号（# 和 *）
+  String _filterMarkdownSymbols(String text) {
+    return text
+        .replaceAll(RegExp(r'#{1,6}\s*'), '') // 移除标题符号 (#, ##, ### 等)
+        .replaceAll(RegExp(r'\*{1,3}'), '') // 移除星号 (*, **, ***)
+        .replaceAll(RegExp(r'\n\s*\n'), '\n') // 合并多个换行为单个换行
+        .trim(); // 移除首尾空白
+  }
+
   String? startConversation() {
     _currentConversationId = DateTime.now().millisecondsSinceEpoch.toString();
     _conversationHistory.clear();
@@ -537,17 +556,20 @@ class MockApiService {
   Future<String> getBaziAnalysis(BaziApiResponse baziResponse) async {
     await Future.delayed(const Duration(seconds: 2));
     final genderText = baziResponse.sex == 1 ? '男' : '女';
-    return '此八字${genderText}命，年柱${baziResponse.yearPillar}，月柱${baziResponse.monthPillar}，日柱${baziResponse.dayPillar}，时柱${baziResponse.hourPillar}。整体而言，命格平衡，运势平稳，建议稳扎稳打发展事业。';
+    final result = '此八字${genderText}命，年柱${baziResponse.yearPillar}，月柱${baziResponse.monthPillar}，日柱${baziResponse.dayPillar}，时柱${baziResponse.hourPillar}。整体而言，命格平衡，运势平稳，建议稳扎稳打发展事业。';
+    return _filterMarkdownSymbols(result);
   }
 
   Future<String> getDayunAnalysis(BaziApiResponse baziResponse) async {
     await Future.delayed(const Duration(milliseconds: 1500));
-    return '大运分析：此命格大运轮转有序，前期稳健发展，中期迎来转机，后期渐入佳境。各阶段皆有机遇，需把握时机。';
+    final result = '大运分析：此命格大运轮转有序，前期稳健发展，中期迎来转机，后期渐入佳境。各阶段皆有机遇，需把握时机。';
+    return _filterMarkdownSymbols(result);
   }
 
   Future<String> analyzeDayun(List<DayunData> dayunData) async {
     await Future.delayed(const Duration(milliseconds: 1500));
-    return '0-9岁：此运印星当令，学业顺利，家庭环境良好。10-19岁：比劫旺盛，人际关系复杂，需注意处理。20-29岁：食神生财，事业发展机会较多。';
+    final result = '0-9岁：此运印星当令，学业顺利，家庭环境良好。10-19岁：比劫旺盛，人际关系复杂，需注意处理。20-29岁：食神生财，事业发展机会较多。';
+    return _filterMarkdownSymbols(result);
   }
 
   Future<String> analyzeLifeSituation({
@@ -557,22 +579,25 @@ class MockApiService {
   }) async {
     await Future.delayed(const Duration(seconds: 2));
     final tagsText = selectedLabels.join('、');
-    return '根据您的八字和人生标签（$tagsText）分析，目前${age}岁的人生阶段适合静心学习和积累。建议在感情方面保持开放态度，在事业上可以考虑与文化、教育相关的领域。您的八字显示有贵人运，多与有智慧的人交往会对您有益。';
+    final result = '根据您的八字和人生标签（$tagsText）分析，目前${age}岁的人生阶段适合静心学习和积累。建议在感情方面保持开放态度，在事业上可以考虑与文化、教育相关的领域。您的八字显示有贵人运，多与有智慧的人交往会对您有益。';
+    return _filterMarkdownSymbols(result);
   }
 
   Future<String> generateForecast(String dayMaster) async {
     await Future.delayed(const Duration(seconds: 2));
     final currentYear = DateTime.now().year;
-    return '''${currentYear}年：事业运势上升，有新的发展机会，但需要注意健康。
+    final result = '''${currentYear}年：事业运势上升，有新的发展机会，但需要注意健康。
 ${currentYear + 1}年：感情运势较好，单身者有望遇到合适对象。
 ${currentYear + 2}年：财运稳定，投资需谨慎，以稳为主。
 ${currentYear + 3}年：人际关系复杂，需要处理好与同事朋友的关系。
 ${currentYear + 4}年：整体运势向好，是实现目标的关键年份。''';
+    return _filterMarkdownSymbols(result);
   }
 
   Future<String> generateCharacterAnalogy() async {
     await Future.delayed(const Duration(seconds: 2));
-    return '您的八字特征很像《红楼梦》中的林黛玉。同样具有细腻敏感的内心世界，对美的追求很高，有着独特的艺术气质。您的印星旺盛，如黛玉般才华横溢，但有时也会因为过于敏感而多愁善感。建议像黛玉学诗作画一样，将您的才华运用到创作和文化领域中。';
+    final result = '您的八字特征很像《红楼梦》中的林黛玉。同样具有细腻敏感的内心世界，对美的追求很高，有着独特的艺术气质。您的印星旺盛，如黛玉般才华横溢，但有时也会因为过于敏感而多愁善感。建议像黛玉学诗作画一样，将您的才华运用到创作和文化领域中。';
+    return _filterMarkdownSymbols(result);
   }
 
   Future<String> customAnalysis(
@@ -580,7 +605,8 @@ ${currentYear + 4}年：整体运势向好，是实现目标的关键年份。''
     Map<String, dynamic>? context,
   }) async {
     await Future.delayed(const Duration(seconds: 2));
-    return '基于您自定义的分析要求：$customPrompt\n\n根据您的八字配置和自定义分析要求，此人的命格特征显示出独特的个性和发展潜力。建议在相关领域深入发展，把握机遇，注意平衡各方面的关系。具体的发展方向需要结合实际情况进行调整。';
+    final result = '基于您自定义的分析要求：$customPrompt\n\n根据您的八字配置和自定义分析要求，此人的命格特征显示出独特的个性和发展潜力。建议在相关领域深入发展，把握机遇，注意平衡各方面的关系。具体的发展方向需要结合实际情况进行调整。';
+    return _filterMarkdownSymbols(result);
   }
 
   /// 自定义插件分析 (模拟)
@@ -590,7 +616,7 @@ ${currentYear + 4}年：整体运势向好，是实现目标的关键年份。''
   ) async {
     await Future.delayed(const Duration(seconds: 3));
     final genderText = baziResponse.sex == 1 ? '男' : '女';
-    return '''插件"${plugin.name}"分析结果：
+    final result = '''插件"${plugin.name}"分析结果：
 
 根据您的自定义分析要求，结合八字四柱信息（年柱${baziResponse.yearPillar}、月柱${baziResponse.monthPillar}、日柱${baziResponse.dayPillar}、时柱${baziResponse.hourPillar}）进行分析。
 
@@ -605,6 +631,7 @@ ${currentYear + 4}年：整体运势向好，是实现目标的关键年份。''
 建议：发挥自身优势，在选定的领域深耕细作，必有所成。
 
 注：这是基于您的自定义插件"${plugin.name}"的模拟分析结果。''';
+    return _filterMarkdownSymbols(result);
   }
 }
 

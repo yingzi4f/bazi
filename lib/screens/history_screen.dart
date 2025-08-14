@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:convert';
 import '../constants/app_colors.dart';
 import '../constants/app_styles.dart';
 import '../models/bazi_info.dart';
@@ -177,6 +180,127 @@ class HistoryScreenState extends State<HistoryScreen>
     }
   }
 
+  Future<void> _editBaziCase(SavedBaziCase savedCase, int index) async {
+    final nameController = TextEditingController(text: savedCase.baziInfo.name ?? '');
+    final noteController = TextEditingController(text: savedCase.userNote ?? '');
+    final birthDateController = TextEditingController(text: savedCase.baziInfo.birthDate);
+    final birthTimeController = TextEditingController(text: savedCase.baziInfo.birthTime);
+    String selectedGender = savedCase.baziInfo.gender;
+    List<String> selectedTags = List<String>.from(savedCase.baziInfo.tags ?? []);
+
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setState) => AlertDialog(
+          title: const Text('修改八字案例'),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: nameController,
+                    decoration: const InputDecoration(
+                      labelText: '姓名',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: birthDateController,
+                    decoration: const InputDecoration(
+                      labelText: '出生日期',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: birthTimeController,
+                    decoration: const InputDecoration(
+                      labelText: '出生时间',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  DropdownButtonFormField<String>(
+                    value: selectedGender,
+                    decoration: const InputDecoration(
+                      labelText: '性别',
+                      border: OutlineInputBorder(),
+                    ),
+                    items: const [
+                      DropdownMenuItem(value: 'male', child: Text('男')),
+                      DropdownMenuItem(value: 'female', child: Text('女')),
+                    ],
+                    onChanged: (value) {
+                      if (value != null) {
+                        setState(() {
+                          selectedGender = value;
+                        });
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: noteController,
+                    decoration: const InputDecoration(
+                      labelText: '备注',
+                      border: OutlineInputBorder(),
+                    ),
+                    maxLines: 3,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('取消'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('保存'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (result == true) {
+      final updatedBaziInfo = savedCase.baziInfo.copyWith(
+        name: nameController.text.trim().isEmpty ? null : nameController.text.trim(),
+        birthDate: birthDateController.text.trim(),
+        birthTime: birthTimeController.text.trim(),
+        gender: selectedGender,
+        tags: selectedTags,
+      );
+
+      final updatedCase = SavedBaziCase(
+        id: savedCase.id,
+        baziInfo: updatedBaziInfo,
+        baziResult: savedCase.baziResult,
+        userNote: noteController.text.trim().isEmpty ? null : noteController.text.trim(),
+        aiAnalysisResults: savedCase.aiAnalysisResults,
+        createTime: savedCase.createTime,
+        updateTime: DateTime.now().toIso8601String(),
+      );
+
+      await StorageService.saveBaziCase(updatedCase);
+      await _loadHistory();
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('修改成功'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
+  }
+
   Future<void> _deleteBaziItem(int index) async {
     final result = await showDialog<bool>(
       context: context,
@@ -210,6 +334,98 @@ class HistoryScreenState extends State<HistoryScreen>
             behavior: SnackBarBehavior.floating,
           ),
         );
+      }
+    }
+  }
+
+  Future<void> _editAnalysisItem(AnalysisHistory analysis, int index) async {
+    final titleController = TextEditingController(text: analysis.title ?? '');
+    final noteController = TextEditingController(text: analysis.userNote ?? '');
+    final resultController = TextEditingController(text: analysis.result);
+
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('修改分析记录'),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: titleController,
+                  decoration: const InputDecoration(
+                    labelText: '标题',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: noteController,
+                  decoration: const InputDecoration(
+                    labelText: '备注',
+                    border: OutlineInputBorder(),
+                  ),
+                  maxLines: 2,
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: resultController,
+                  decoration: const InputDecoration(
+                    labelText: '分析结果',
+                    border: OutlineInputBorder(),
+                  ),
+                  maxLines: 8,
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('取消'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('保存'),
+          ),
+        ],
+      ),
+    );
+
+    if (result == true) {
+      final updatedAnalysis = analysis.copyWith(
+        title: titleController.text.trim().isEmpty ? null : titleController.text.trim(),
+        userNote: noteController.text.trim().isEmpty ? null : noteController.text.trim(),
+        result: resultController.text.trim(),
+      );
+
+      // 更新历史记录
+      final allAnalysis = await StorageService.getAnalysisHistory();
+      final originalIndex = allAnalysis.indexWhere((item) => item.id == analysis.id);
+      
+      if (originalIndex != -1) {
+        allAnalysis[originalIndex] = updatedAnalysis;
+        
+        // 保存更新后的历史记录
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString(
+          'analysisHistory',
+          jsonEncode(allAnalysis.map((h) => h.toJson()).toList()),
+        );
+        
+        await _loadHistory();
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('修改成功'),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
       }
     }
   }
@@ -250,13 +466,27 @@ class HistoryScreenState extends State<HistoryScreen>
     }
   }
 
-  void _shareResult(AnalysisHistory item) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('分享功能开发中，敬请期待'),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+  Future<void> _copyToClipboard(String content, String itemName) async {
+    try {
+      await Clipboard.setData(ClipboardData(text: content));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('$itemName已复制到剪贴板'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('复制失败'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
   }
 
   Future<void> _refreshHistory() async {
@@ -563,7 +793,34 @@ class HistoryScreenState extends State<HistoryScreen>
                               child: const Text('重新分析'),
                             ),
                           ),
-                          const SizedBox(width: AppStyles.spacingM),
+                          const SizedBox(width: AppStyles.spacingS),
+                          Expanded(
+                            child: ElevatedButton(
+                              onPressed: () {
+                                final content = '''姓名：${savedCase.baziInfo.name ?? '未设置'}
+出生日期：${savedCase.baziInfo.birthDate}
+出生时间：${savedCase.baziInfo.birthTime}
+性别：${savedCase.baziInfo.gender == 'male' ? '男' : '女'}
+${savedCase.userNote != null && savedCase.userNote!.isNotEmpty ? '备注：${savedCase.userNote}' : ''}''';
+                                _copyToClipboard(content, '八字案例信息');
+                              },
+                              style: AppStyles.secondaryButtonStyle,
+                              child: const Text('复制'),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppStyles.spacingS),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: ElevatedButton(
+                              onPressed: () => _editBaziCase(savedCase, index),
+                              style: AppStyles.secondaryButtonStyle,
+                              child: const Text('修改'),
+                            ),
+                          ),
+                          const SizedBox(width: AppStyles.spacingS),
                           Expanded(
                             child: ElevatedButton(
                               onPressed: () => _deleteBaziItem(index),
@@ -713,12 +970,46 @@ class HistoryScreenState extends State<HistoryScreen>
                         children: [
                           Expanded(
                             child: ElevatedButton(
-                              onPressed: () => _shareResult(item),
+                              onPressed: () {
+                                String content = '';
+                                if (item.title != null && item.title!.isNotEmpty) {
+                                  content += '标题：${item.title}\n';
+                                }
+                                content += '分析类型：${_getAnalysisTypeName(item.type)}\n';
+                                if (item.baziInfo != null) {
+                                  final baziInfo = item.baziInfo!;
+                                  content += '姓名：${baziInfo.name ?? "未设置"}\n';
+                                  content += '出生日期：${baziInfo.birthDate}\n';
+                                  content += '出生时间：${baziInfo.birthTime}\n';
+                                  content += '性别：${baziInfo.gender == 'male' ? '男' : '女'}\n';
+                                }
+                                if (item.functionName != null && item.functionName!.isNotEmpty) {
+                                  content += '功能：${item.functionName}\n';
+                                }
+                                if (item.userNote != null && item.userNote!.isNotEmpty) {
+                                  content += '备注：${item.userNote}\n';
+                                }
+                                content += '创建时间：${_formatTime(item.createTime)}\n\n';
+                                content += '分析结果：\n${item.result}';
+                                _copyToClipboard(content, '分析记录');
+                              },
                               style: AppStyles.secondaryButtonStyle,
-                              child: const Text('分享'),
+                              child: const Text('复制'),
                             ),
                           ),
-                          const SizedBox(width: AppStyles.spacingM),
+                          const SizedBox(width: AppStyles.spacingS),
+                          Expanded(
+                            child: ElevatedButton(
+                              onPressed: () => _editAnalysisItem(item, index),
+                              style: AppStyles.secondaryButtonStyle,
+                              child: const Text('修改'),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppStyles.spacingS),
+                      Row(
+                        children: [
                           Expanded(
                             child: ElevatedButton(
                               onPressed: () => _deleteAnalysisItem(index),

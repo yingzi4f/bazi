@@ -120,10 +120,7 @@ class StorageService {
         'forecast': '未来五年预测',
         'literary_character': '文学人物比喻',
         'custom': '自定义功能',
-        'labels': '人生标签分析',
         'character': '人物比喻',
-        'basic_analysis': '基础分析',
-        'dayun_analysis': '大运分析',
       };
       autoTag = typeTagMap[analysis.type] ?? analysis.type;
     }
@@ -422,6 +419,39 @@ class StorageService {
       }
     }
   }
+    /// 处理插件删除时的标签同步
+  static Future<void> _handlePluginDeletion(String pluginName) async {
+       // 更新历史记录中的标签
+         await _updateAnalysisHistoryTagsAfterDeletion(pluginName);
+       // 删除对应的分析标签
+        await removeAnalysisTag(pluginName);
+        }
+      
+        /// 更新分析历史记录中的标签（插件删除后）
+         static Future<void> _updateAnalysisHistoryTagsAfterDeletion(String deletedPluginName) async {      
+          final analysisHistory = await getAnalysisHistory();
+         bool hasChanges = false;
+        
+          for (int i = 0; i < analysisHistory.length; i++) {
+           final analysis = analysisHistory[i];
+             if (analysis.tag == deletedPluginName || analysis.functionName == deletedPluginName) {
+                analysisHistory[i] = analysis.copyWith(tag: '其他');
+              hasChanges = true;
+              }
+          }
+           
+           if (hasChanges) {
+              final prefs = await SharedPreferences.getInstance();
+           await prefs.setString(
+                _analysisHistoryKey,
+                jsonEncode(analysisHistory.map((h) => h.toJson()).toList()),
+            );
+              
+            // 确保"其他"标签存在
+              await addAnalysisTag('其他');
+            }
+         }
+        
 
   /// 获取标签管理器
   static Future<TagManager> getTagManager() async {
