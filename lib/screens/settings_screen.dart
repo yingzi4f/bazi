@@ -740,7 +740,7 @@ ${!isUsingRealApi ? '❌ 当前使用模拟API' : '✅ 当前使用真实API'}
                     const Text('应用信息', style: AppStyles.titleMedium),
                     const SizedBox(height: AppStyles.spacingM),
                     _buildInfoRow('应用名称', '八字助手'),
-                    _buildInfoRow('版本号', '1.0.0'),
+                    _buildInfoRow('版本号', '2.0.0'),
                     _buildInfoRow('开发者', '7tchat'),
                     _buildInfoRow('微信', 'chinaoldwang'),
                     const SizedBox(height: AppStyles.spacingM),

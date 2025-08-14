@@ -48,20 +48,27 @@ class _DayunHorizontalPickerState extends State<DayunHorizontalPicker> {
           ShishenCalculator.shishenShortNames[tianGanShishen] ?? tianGanShishen;
 
       // 计算地支的主要十神（取藏干中的第一个）
-      final diZhiShishens = ShishenCalculator.calculateDiZhiShishen(widget.dayMaster, diZhi);
+      final diZhiShishens = ShishenCalculator.calculateDiZhiShishen(
+        widget.dayMaster,
+        diZhi,
+      );
       final diZhiMainShishen = diZhiShishens.isNotEmpty ? diZhiShishens[0] : '';
-      final diZhiShishenShort = ShishenCalculator.shishenShortNames[diZhiMainShishen] ?? diZhiMainShishen;
+      final diZhiShishenShort =
+          ShishenCalculator.shishenShortNames[diZhiMainShishen] ??
+          diZhiMainShishen;
 
-      _dayunDetailData.add(DayunDetailData(
-        pillar: dayun.pillar,
-        ageRange: dayun.ageRange,
-        tianGan: tianGan,
-        diZhi: diZhi,
-        tianGanShishen: tianGanShishen,
-        tianGanShishenShort: tianGanShishenShort,
-        diZhiShishen: diZhiMainShishen,
-        diZhiShishenShort: diZhiShishenShort,
-      ));
+      _dayunDetailData.add(
+        DayunDetailData(
+          pillar: dayun.pillar,
+          ageRange: dayun.ageRange,
+          tianGan: tianGan,
+          diZhi: diZhi,
+          tianGanShishen: tianGanShishen,
+          tianGanShishenShort: tianGanShishenShort,
+          diZhiShishen: diZhiMainShishen,
+          diZhiShishenShort: diZhiShishenShort,
+        ),
+      );
     }
   }
 
@@ -138,22 +145,6 @@ class _DayunHorizontalPickerState extends State<DayunHorizontalPicker> {
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                const Spacer(),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: Colors.white24,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Text(
-                    'AI分析',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
               ],
             ),
           ),
@@ -186,7 +177,10 @@ class _DayunHorizontalPickerState extends State<DayunHorizontalPicker> {
                 ),
                 const SizedBox(width: AppStyles.spacingM),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.accent,
                     borderRadius: BorderRadius.circular(16),
@@ -231,22 +225,32 @@ class _DayunHorizontalPickerState extends State<DayunHorizontalPicker> {
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 200),
                         decoration: BoxDecoration(
-                          color: isSelected
-                              ? AppColors.primary
-                              : AppColors.backgroundLight,
-                          borderRadius: BorderRadius.circular(AppStyles.radiusM),
-                          border: isSelected
-                              ? Border.all(color: AppColors.primary, width: 2)
-                              : null,
-                          boxShadow: isSelected
-                              ? [
-                                  BoxShadow(
-                                    color: AppColors.primary.withValues(alpha: 0.3),
-                                    blurRadius: 8,
-                                    offset: const Offset(0, 2),
+                          color:
+                              isSelected
+                                  ? AppColors.primary
+                                  : AppColors.backgroundLight,
+                          borderRadius: BorderRadius.circular(
+                            AppStyles.radiusM,
+                          ),
+                          border:
+                              isSelected
+                                  ? Border.all(
+                                    color: AppColors.primary,
+                                    width: 2,
                                   )
-                                ]
-                              : null,
+                                  : null,
+                          boxShadow:
+                              isSelected
+                                  ? [
+                                    BoxShadow(
+                                      color: AppColors.primary.withValues(
+                                        alpha: 0.3,
+                                      ),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                  ]
+                                  : null,
                         ),
                         padding: const EdgeInsets.all(8),
                         child: Column(
@@ -258,9 +262,10 @@ class _DayunHorizontalPickerState extends State<DayunHorizontalPicker> {
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
-                                color: isSelected
-                                    ? Colors.white
-                                    : AppColors.textPrimary,
+                                color:
+                                    isSelected
+                                        ? Colors.white
+                                        : AppColors.textPrimary,
                               ),
                             ),
                             const SizedBox(height: 2),
@@ -270,9 +275,10 @@ class _DayunHorizontalPickerState extends State<DayunHorizontalPicker> {
                               data.ageRange,
                               style: TextStyle(
                                 fontSize: 10,
-                                color: isSelected
-                                    ? Colors.white70
-                                    : AppColors.textSecondary,
+                                color:
+                                    isSelected
+                                        ? Colors.white70
+                                        : AppColors.textSecondary,
                               ),
                             ),
                             const SizedBox(height: 4),
@@ -286,9 +292,12 @@ class _DayunHorizontalPickerState extends State<DayunHorizontalPicker> {
                                   width: 16,
                                   height: 16,
                                   decoration: BoxDecoration(
-                                    color: isSelected
-                                        ? Colors.white.withValues(alpha: 0.9)
-                                        : _getTianGanColor(data.tianGan),
+                                    color:
+                                        isSelected
+                                            ? Colors.white.withValues(
+                                              alpha: 0.9,
+                                            )
+                                            : _getTianGanColor(data.tianGan),
                                     borderRadius: BorderRadius.circular(2),
                                   ),
                                   child: Center(
@@ -297,9 +306,10 @@ class _DayunHorizontalPickerState extends State<DayunHorizontalPicker> {
                                       style: TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.bold,
-                                        color: isSelected
-                                            ? _getTianGanColor(data.tianGan)
-                                            : Colors.white,
+                                        color:
+                                            isSelected
+                                                ? _getTianGanColor(data.tianGan)
+                                                : Colors.white,
                                       ),
                                     ),
                                   ),
@@ -311,9 +321,10 @@ class _DayunHorizontalPickerState extends State<DayunHorizontalPicker> {
                                   style: TextStyle(
                                     fontSize: 8,
                                     fontWeight: FontWeight.bold,
-                                    color: isSelected
-                                        ? Colors.white
-                                        : AppColors.textSecondary,
+                                    color:
+                                        isSelected
+                                            ? Colors.white
+                                            : AppColors.textSecondary,
                                   ),
                                 ),
                               ],
@@ -329,9 +340,12 @@ class _DayunHorizontalPickerState extends State<DayunHorizontalPicker> {
                                   width: 16,
                                   height: 16,
                                   decoration: BoxDecoration(
-                                    color: isSelected
-                                        ? Colors.white.withValues(alpha: 0.9)
-                                        : _getDiZhiColor(data.diZhi),
+                                    color:
+                                        isSelected
+                                            ? Colors.white.withValues(
+                                              alpha: 0.9,
+                                            )
+                                            : _getDiZhiColor(data.diZhi),
                                     borderRadius: BorderRadius.circular(2),
                                   ),
                                   child: Center(
@@ -340,9 +354,10 @@ class _DayunHorizontalPickerState extends State<DayunHorizontalPicker> {
                                       style: TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.bold,
-                                        color: isSelected
-                                            ? _getDiZhiColor(data.diZhi)
-                                            : Colors.white,
+                                        color:
+                                            isSelected
+                                                ? _getDiZhiColor(data.diZhi)
+                                                : Colors.white,
                                       ),
                                     ),
                                   ),
@@ -354,9 +369,10 @@ class _DayunHorizontalPickerState extends State<DayunHorizontalPicker> {
                                   style: TextStyle(
                                     fontSize: 8,
                                     fontWeight: FontWeight.bold,
-                                    color: isSelected
-                                        ? Colors.white
-                                        : AppColors.textSecondary,
+                                    color:
+                                        isSelected
+                                            ? Colors.white
+                                            : AppColors.textSecondary,
                                   ),
                                 ),
                               ],

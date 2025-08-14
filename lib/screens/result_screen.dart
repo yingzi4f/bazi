@@ -529,6 +529,11 @@ class _ResultScreenState extends State<ResultScreen> {
 
           // 保存案例按钮
           _buildSaveButton(),
+
+          // 添加底部安全间距，确保按钮不被底部导航栏遮挡
+          SizedBox(
+            height: MediaQuery.of(context).padding.bottom + AppStyles.spacingXL,
+          ),
         ],
       ),
     );
@@ -907,9 +912,20 @@ class _ResultScreenState extends State<ResultScreen> {
                               ],
                             ),
                           ),
-                        Text(
-                          _briefAnalysis.isEmpty ? '暂无分析内容' : _briefAnalysis,
-                          style: AppStyles.bodyMedium,
+                        Container(
+                          constraints: BoxConstraints(
+                            maxHeight:
+                                MediaQuery.of(context).size.height *
+                                0.3, // 限制最大高度为屏幕30%
+                          ),
+                          child: SingleChildScrollView(
+                            child: Text(
+                              _briefAnalysis.isEmpty
+                                  ? '暂无分析内容'
+                                  : _briefAnalysis,
+                              style: AppStyles.bodyMedium,
+                            ),
+                          ),
                         ),
                       ],
                     ),
@@ -930,10 +946,7 @@ class _ResultScreenState extends State<ResultScreen> {
             SizedBox(height: AppStyles.spacingM),
             Text(
               '需要先完成八字分析才能查看大运排盘',
-              style: TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 14,
-              ),
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
             ),
           ],
         ),
@@ -942,7 +955,7 @@ class _ResultScreenState extends State<ResultScreen> {
 
     final dayunData = _baziResult!.dayunData.take(12).toList(); // 显示前12步大运
     final dayMaster = _baziResult?.dayMaster ?? '';
-    
+
     return DayunHorizontalPicker(
       dayunData: dayunData,
       dayMaster: dayMaster,
@@ -1029,14 +1042,25 @@ class _ResultScreenState extends State<ResultScreen> {
               child: Text('暂无大运分析内容'),
             )
           else
-            ...(_dayunAnalyses.asMap().entries.map((entry) {
-              final analysis = entry.value;
+            Container(
+              constraints: BoxConstraints(
+                maxHeight:
+                    MediaQuery.of(context).size.height * 0.4, // 限制最大高度为屏幕40%
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  children:
+                      _dayunAnalyses.asMap().entries.map((entry) {
+                        final analysis = entry.value;
 
-              return Padding(
-                padding: const EdgeInsets.all(AppStyles.spacingM),
-                child: Text(analysis, style: AppStyles.bodyMedium),
-              );
-            }).toList()),
+                        return Padding(
+                          padding: const EdgeInsets.all(AppStyles.spacingM),
+                          child: Text(analysis, style: AppStyles.bodyMedium),
+                        );
+                      }).toList(),
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -1076,21 +1100,27 @@ class _ResultScreenState extends State<ResultScreen> {
   }
 
   Widget _buildSaveButton() {
-    return SizedBox(
-      width: double.infinity,
-      child: ElevatedButton(
-        onPressed: _baziInfo == null ? null : _showSaveDialog,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primary,
-          foregroundColor: Colors.white,
-          padding: const EdgeInsets.symmetric(vertical: AppStyles.spacingM),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppStyles.radiusM),
+    return Container(
+      margin: const EdgeInsets.only(top: AppStyles.spacingL),
+      padding: const EdgeInsets.symmetric(horizontal: AppStyles.spacingS),
+      child: SizedBox(
+        width: double.infinity,
+        height: 50, // 确保按钮有足够的高度
+        child: ElevatedButton(
+          onPressed: _baziInfo == null ? null : _showSaveDialog,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppColors.primary,
+            foregroundColor: Colors.white,
+            elevation: 2,
+            shadowColor: AppColors.primary.withValues(alpha: 0.3),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppStyles.radiusM),
+            ),
           ),
-        ),
-        child: const Text(
-          '保存案例',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          child: const Text(
+            '保存案例',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          ),
         ),
       ),
     );
