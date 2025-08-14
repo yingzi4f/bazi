@@ -720,14 +720,15 @@ ${!isUsingRealApi ? '❌ 当前使用模拟API' : '✅ 当前使用真实API'}
                   children: [
                     const Text('应用信息', style: AppStyles.titleMedium),
                     const SizedBox(height: AppStyles.spacingM),
-                    _buildInfoRow('应用名称', '八字算命'),
+                    _buildInfoRow('应用名称', '八字助手'),
                     _buildInfoRow('版本号', '1.0.0'),
-                    _buildInfoRow('开发者', 'Flutter Team'),
+                    _buildInfoRow('开发者', '7tchat'),
+                    _buildInfoRow('微信', 'chinaoldwang'),
                     const SizedBox(height: AppStyles.spacingM),
                     const Text('说明', style: AppStyles.labelStyle),
                     const SizedBox(height: AppStyles.spacingS),
                     const Text(
-                      '这是一个基于传统八字命理学的智能分析应用，提供专业的命理分析和人生指导建议。',
+                      '这是一个基于传统八字命理学的智能分析应用，提供专业的命理分析和人生指导建议。请前往Deepseek.com 官网申请API秘钥填入其中',
                       style: AppStyles.bodyMedium,
                     ),
                   ],

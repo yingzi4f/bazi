@@ -146,7 +146,7 @@ class _DayunHorizontalPickerState extends State<DayunHorizontalPicker> {
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: const Text(
-                    '横向滑动',
+                    'AI分析',
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 10,
