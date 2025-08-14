@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_styles.dart';
 import '../models/bazi_info.dart';
@@ -39,6 +40,29 @@ class _ResultScreenState extends State<ResultScreen> {
     super.initState();
     // 只加载用户输入的八字信息，不立即调用API
     _initializeFromStorage();
+  }
+
+  Future<void> _copyToClipboard(String content, String itemName) async {
+    try {
+      await Clipboard.setData(ClipboardData(text: content));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('$itemName已复制到剪贴板'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('复制失败'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
   }
 
   Future<void> _initializeFromStorage() async {
@@ -787,6 +811,16 @@ class _ResultScreenState extends State<ResultScreen> {
                 fontWeight: FontWeight.bold,
               ),
             ),
+            const SizedBox(width: AppStyles.spacingS),
+            if (_briefAnalysis.isNotEmpty)
+              IconButton(
+                onPressed: () => _copyToClipboard(_briefAnalysis, '八字简评'),
+                icon: const Icon(Icons.copy, size: 18),
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(),
+                tooltip: '复制八字简评',
+                color: AppColors.accent,
+              ),
             const Spacer(),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -949,6 +983,19 @@ class _ResultScreenState extends State<ResultScreen> {
                 fontWeight: FontWeight.bold,
               ),
             ),
+            const SizedBox(width: AppStyles.spacingS),
+            if (_dayunAnalyses.isNotEmpty)
+              IconButton(
+                onPressed: () {
+                  final content = _dayunAnalyses.join('\n\n');
+                  _copyToClipboard(content, '大运分析');
+                },
+                icon: const Icon(Icons.copy, size: 18),
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(),
+                tooltip: '复制大运分析',
+                color: Colors.deepOrange,
+              ),
             const Spacer(),
             if (_isAnalyzing)
               const SizedBox(
