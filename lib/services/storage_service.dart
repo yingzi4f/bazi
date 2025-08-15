@@ -484,9 +484,50 @@ class StorageService {
 
   /// 删除八字标签
   static Future<void> removeBaziTag(String tag) async {
+    // 确保"其他"标签存在
+    const otherTag = '其他';
     final tagManager = await getTagManager();
-    final updatedTagManager = tagManager.removeBaziTag(tag);
+    TagManager updatedTagManager = tagManager;
+    
+    if (!updatedTagManager.baziTags.contains(otherTag)) {
+      updatedTagManager = updatedTagManager.addBaziTag(otherTag);
+    }
+    
+    // 删除指定标签
+    updatedTagManager = updatedTagManager.removeBaziTag(tag);
     await saveTagManager(updatedTagManager);
+    
+    // 处理受影响的案例
+    await _moveUntaggedCasesToOther(tag);
+  }
+
+  /// 将删除标签后没有标签的案例移动到"其他"标签
+  static Future<void> _moveUntaggedCasesToOther(String removedTag) async {
+    const otherTag = '其他';
+    final allCases = await getSavedBaziCases();
+    
+    for (final case_ in allCases) {
+      if (case_.baziInfo.tags?.contains(removedTag) == true) {
+        final updatedTags = case_.baziInfo.tags!.where((tag) => tag != removedTag).toList();
+        
+        // 如果删除标签后案例没有任何标签，则添加"其他"标签
+        if (updatedTags.isEmpty) {
+          updatedTags.add(otherTag);
+        }
+        
+        final updatedBaziInfo = case_.baziInfo.copyWith(tags: updatedTags);
+        final updatedCase = SavedBaziCase(
+          id: case_.id,
+          baziInfo: updatedBaziInfo,
+          baziResult: case_.baziResult,
+          userNote: case_.userNote,
+          aiAnalysisResults: case_.aiAnalysisResults,
+          createTime: case_.createTime,
+          updateTime: DateTime.now().toIso8601String(),
+        );
+        await saveBaziCase(updatedCase);
+      }
+    }
   }
 
   /// 添加分析标签

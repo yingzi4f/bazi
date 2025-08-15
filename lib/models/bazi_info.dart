@@ -408,7 +408,7 @@ class TagManager {
 
   /// 默认标签管理器
   static const TagManager defaultTags = TagManager(
-    baziTags: ['家人', '朋友', '工作', '客户', '学习案例'],
+    baziTags: ['家人', '朋友', '工作', '客户', '学习案例', '其他'],
     analysisTags: ['人生境况分析', '未来五年预测', '文学人物比喻', '其他'],
   );
 

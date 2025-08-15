@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_styles.dart';
 import '../services/storage_service.dart';
+import '../models/bazi_info.dart';
 
 class TagSelector extends StatefulWidget {
   final List<String>? selectedTags;
@@ -21,7 +22,7 @@ class TagSelector extends StatefulWidget {
   State<TagSelector> createState() => _TagSelectorState();
 }
 
-class _TagSelectorState extends State<TagSelector> {
+class _TagSelectorState extends State<TagSelector> with WidgetsBindingObserver {
   List<String> _availableTags = [];
   List<String> _selectedTags = [];
   final TextEditingController _newTagController = TextEditingController();
@@ -32,12 +33,29 @@ class _TagSelectorState extends State<TagSelector> {
     super.initState();
     _selectedTags = widget.selectedTags ?? [];
     _loadTags();
+    WidgetsBinding.instance.addObserver(this);
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _newTagController.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      // 应用恢复时重新加载标签
+      _loadTags();
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // 页面重新获得焦点时重新加载标签
+    _loadTags();
   }
 
   Future<void> _loadTags() async {
@@ -285,12 +303,98 @@ class _TagManageDialogState extends State<TagManageDialog> {
     _tags = List.from(widget.availableTags);
   }
 
+  void _renameTag(String tag) async {
+    final controller = TextEditingController(text: tag);
+    final result = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('重命名标签'),
+        content: TextField(
+          controller: controller,
+          decoration: const InputDecoration(
+            labelText: '标签名称',
+            border: OutlineInputBorder(),
+          ),
+          autofocus: true,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('取消'),
+          ),
+          TextButton(
+            onPressed: () {
+              final newName = controller.text.trim();
+              if (newName.isNotEmpty && newName != tag) {
+                Navigator.of(context).pop(newName);
+              } else {
+                Navigator.of(context).pop();
+              }
+            },
+            child: const Text('保存'),
+          ),
+        ],
+      ),
+    );
+
+    if (result != null && result.isNotEmpty && result != tag) {
+      // 更新全局TagManager
+      final currentTagManager = await StorageService.getTagManager();
+      final tempTagManager = currentTagManager.removeBaziTag(tag);
+      final newTagManager = tempTagManager.addBaziTag(result);
+      await StorageService.saveTagManager(newTagManager);
+      
+      // 更新所有使用该标签的案例
+      await _updateAllCasesWithTag(tag, result);
+      
+      setState(() {
+        final index = _tags.indexOf(tag);
+        if (index != -1) {
+          _tags[index] = result;
+        }
+      });
+      widget.onTagsChanged();
+    }
+  }
+
+  // 更新所有使用指定标签的案例
+  Future<void> _updateAllCasesWithTag(String oldTag, String newTag) async {
+    final allCases = await StorageService.getSavedBaziCases();
+    for (final case_ in allCases) {
+      if (case_.baziInfo.tags?.contains(oldTag) == true) {
+        final updatedTags = case_.baziInfo.tags!.map((tag) => tag == oldTag ? newTag : tag).toList();
+        final updatedBaziInfo = case_.baziInfo.copyWith(tags: updatedTags);
+        final updatedCase = SavedBaziCase(
+          id: case_.id,
+          baziInfo: updatedBaziInfo,
+          baziResult: case_.baziResult,
+          userNote: case_.userNote,
+          aiAnalysisResults: case_.aiAnalysisResults,
+          createTime: case_.createTime,
+          updateTime: DateTime.now().toIso8601String(),
+        );
+        await StorageService.saveBaziCase(updatedCase);
+      }
+    }
+  }
+
   void _deleteTag(String tag) async {
+    // 不允许删除"其他"标签
+    if (tag == '其他') {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('"其他"标签不可删除'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+    
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('确认删除'),
-        content: Text('确定要删除标签"$tag"吗？'),
+        content: Text('确定要删除标签"$tag"吗？\n使用该标签的案例将移动到"其他"标签中。'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -328,9 +432,24 @@ class _TagManageDialogState extends State<TagManageDialog> {
                   final tag = _tags[index];
                   return ListTile(
                     title: Text(tag),
-                    trailing: IconButton(
-                      icon: const Icon(Icons.delete, color: Colors.red),
-                      onPressed: () => _deleteTag(tag),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (tag != '其他') // "其他"标签不能重命名
+                          IconButton(
+                            icon: const Icon(Icons.edit, color: Colors.blue),
+                            onPressed: () => _renameTag(tag),
+                            tooltip: '重命名',
+                          ),
+                        if (tag == '其他')
+                          const Icon(Icons.lock, color: Colors.grey)
+                        else
+                          IconButton(
+                            icon: const Icon(Icons.delete, color: Colors.red),
+                            onPressed: () => _deleteTag(tag),
+                            tooltip: '删除',
+                          ),
+                      ],
                     ),
                   );
                 },

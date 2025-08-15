@@ -207,16 +207,10 @@ class HistoryScreenState extends State<HistoryScreen>
     final noteController = TextEditingController(
       text: savedCase.userNote ?? '',
     );
-    final birthDateController = TextEditingController(
-      text: savedCase.baziInfo.birthDate,
-    );
-    final birthTimeController = TextEditingController(
-      text: savedCase.baziInfo.birthTime,
-    );
-    String selectedGender = savedCase.baziInfo.gender;
     List<String> selectedTags = List<String>.from(
       savedCase.baziInfo.tags ?? [],
     );
+    TagManager currentTagManager = _tagManager;
 
     final result = await showDialog<bool>(
       context: context,
@@ -240,50 +234,87 @@ class HistoryScreenState extends State<HistoryScreen>
                           ),
                           const SizedBox(height: 16),
                           TextField(
-                            controller: birthDateController,
-                            decoration: const InputDecoration(
-                              labelText: '出生日期',
-                              border: OutlineInputBorder(),
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          TextField(
-                            controller: birthTimeController,
-                            decoration: const InputDecoration(
-                              labelText: '出生时间',
-                              border: OutlineInputBorder(),
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          DropdownButtonFormField<String>(
-                            value: selectedGender,
-                            decoration: const InputDecoration(
-                              labelText: '性别',
-                              border: OutlineInputBorder(),
-                            ),
-                            items: const [
-                              DropdownMenuItem(value: 'male', child: Text('男')),
-                              DropdownMenuItem(
-                                value: 'female',
-                                child: Text('女'),
-                              ),
-                            ],
-                            onChanged: (value) {
-                              if (value != null) {
-                                setState(() {
-                                  selectedGender = value;
-                                });
-                              }
-                            },
-                          ),
-                          const SizedBox(height: 16),
-                          TextField(
                             controller: noteController,
                             decoration: const InputDecoration(
                               labelText: '备注',
                               border: OutlineInputBorder(),
                             ),
                             maxLines: 3,
+                          ),
+                          const SizedBox(height: 16),
+                          // 标签选择区域
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(AppStyles.spacingM),
+                            decoration: BoxDecoration(
+                              border: Border.all(color: AppColors.border),
+                              borderRadius: BorderRadius.circular(AppStyles.radiusS),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    const Text(
+                                      '标签分类',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 16,
+                                      ),
+                                    ),
+                                    const Spacer(),
+                                    TextButton.icon(
+                                      onPressed: () => _showAddTagDialog(context, setState, currentTagManager, (newTagManager) {
+                                        currentTagManager = newTagManager;
+                                      }),
+                                      icon: const Icon(Icons.add, size: 18),
+                                      label: const Text('新增标签'),
+                                      style: TextButton.styleFrom(
+                                        textStyle: const TextStyle(fontSize: 12),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: AppStyles.spacingS),
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: currentTagManager.baziTags.map((tag) {
+                                    final isSelected = selectedTags.contains(tag);
+                                    return FilterChip(
+                                        label: Text(tag),
+                                        selected: isSelected,
+                                        onSelected: (selected) {
+                                          setState(() {
+                                            if (selected) {
+                                              selectedTags.add(tag);
+                                            } else {
+                                              selectedTags.remove(tag);
+                                            }
+                                          });
+                                        },
+                                        selectedColor: AppColors.primary,
+                                        labelStyle: TextStyle(
+                                          color: isSelected ? Colors.white : AppColors.textPrimary,
+                                        ),
+                                      );
+                                  }).toList(),
+                                ),
+                                if (currentTagManager.baziTags.isEmpty)
+                                  const Text(
+                                    '暂无标签，点击新增标签创建',
+                                    style: TextStyle(color: AppColors.textSecondary),
+                                  ),
+                                const SizedBox(height: AppStyles.spacingS),
+                                const Text(
+                                  '提示：点击标签选择/取消选择',
+                                  style: TextStyle(
+                                    color: AppColors.textSecondary,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ],
                       ),
@@ -295,7 +326,13 @@ class HistoryScreenState extends State<HistoryScreen>
                       child: const Text('取消'),
                     ),
                     TextButton(
-                      onPressed: () => Navigator.of(context).pop(true),
+                      onPressed: () async {
+                        // 保存更新的标签管理器
+                        await StorageService.saveTagManager(currentTagManager);
+                        if (context.mounted) {
+                          Navigator.of(context).pop(true);
+                        }
+                      },
                       child: const Text('保存'),
                     ),
                   ],
@@ -309,9 +346,6 @@ class HistoryScreenState extends State<HistoryScreen>
             nameController.text.trim().isEmpty
                 ? null
                 : nameController.text.trim(),
-        birthDate: birthDateController.text.trim(),
-        birthTime: birthTimeController.text.trim(),
-        gender: selectedGender,
         tags: selectedTags,
       );
 
@@ -1782,5 +1816,213 @@ ${savedCase.userNote != null && savedCase.userNote!.isNotEmpty ? '备注：${sav
     }
 
     return displayName;
+  }
+
+  // 显示添加标签对话框
+  Future<void> _showAddTagDialog(
+    BuildContext context,
+    StateSetter setState,
+    TagManager tagManager,
+    Function(TagManager) onTagManagerUpdated,
+  ) async {
+    final controller = TextEditingController();
+    final result = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('新增标签'),
+        content: TextField(
+          controller: controller,
+          decoration: const InputDecoration(
+            labelText: '标签名称',
+            border: OutlineInputBorder(),
+          ),
+          autofocus: true,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('取消'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(controller.text.trim()),
+            child: const Text('添加'),
+          ),
+        ],
+      ),
+    );
+
+    if (result != null && result.isNotEmpty) {
+      final newTagManager = tagManager.addBaziTag(result);
+      setState(() {
+        onTagManagerUpdated(newTagManager);
+      });
+    }
+  }
+
+  // 显示重命名标签对话框
+  Future<void> _showRenameTagDialog(
+    BuildContext context,
+    StateSetter setState,
+    String oldTag,
+    TagManager tagManager,
+    Function(TagManager, String?, String?) onTagManagerUpdated,
+  ) async {
+    final controller = TextEditingController(text: oldTag);
+    final result = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('重命名标签'),
+        content: TextField(
+          controller: controller,
+          decoration: const InputDecoration(
+            labelText: '标签名称',
+            border: OutlineInputBorder(),
+          ),
+          autofocus: true,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('取消'),
+          ),
+          TextButton(
+            onPressed: () async {
+              final newName = controller.text.trim();
+              if (newName.isNotEmpty && newName != oldTag) {
+                // 1. 更新全局TagManager
+                final currentGlobalTagManager = await StorageService.getTagManager();
+                final tempTagManager = currentGlobalTagManager.removeBaziTag(oldTag);
+                final newGlobalTagManager = tempTagManager.addBaziTag(newName);
+                await StorageService.saveTagManager(newGlobalTagManager);
+                
+                // 2. 更新所有使用该标签的案例
+                await _updateTagInAllCases(oldTag, newName);
+                
+                if (context.mounted) {
+                  Navigator.of(context).pop(newName);
+                }
+              } else {
+                if (context.mounted) {
+                  Navigator.of(context).pop();
+                }
+              }
+            },
+            child: const Text('保存'),
+          ),
+          if (oldTag != '其他') // 不允许删除"其他"标签
+            TextButton(
+              onPressed: () async {
+                // 确认删除标签
+                final confirmDelete = await showDialog<bool>(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    title: const Text('确认删除'),
+                    content: Text('确定要删除标签"$oldTag"吗？\n使用该标签的案例将移动到"其他"标签中。'),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.of(context).pop(false),
+                        child: const Text('取消'),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.of(context).pop(true),
+                        child: const Text('删除'),
+                      ),
+                    ],
+                  ),
+                );
+                
+                if (confirmDelete == true) {
+                  // 1. 更新全局TagManager
+                  final currentGlobalTagManager = await StorageService.getTagManager();
+                  // 确保"其他"标签存在
+                  final tagManagerWithOther = currentGlobalTagManager.baziTags.contains('其他') 
+                      ? currentGlobalTagManager 
+                      : currentGlobalTagManager.addBaziTag('其他');
+                  final newGlobalTagManager = tagManagerWithOther.removeBaziTag(oldTag);
+                  await StorageService.saveTagManager(newGlobalTagManager);
+                  
+                  // 2. 更新所有使用该标签的案例
+                  await _removeTagFromAllCases(oldTag);
+                  
+                  if (context.mounted) {
+                    Navigator.of(context).pop('DELETE');
+                  }
+                }
+              },
+              child: const Text('删除', style: TextStyle(color: Colors.red)),
+            ),
+        ],
+      ),
+    );
+
+    if (result == 'DELETE') {
+      final newTagManager = tagManager.removeBaziTag(oldTag);
+      setState(() {
+        onTagManagerUpdated(newTagManager, oldTag, null); // 删除操作
+      });
+    } else if (result != null && result.isNotEmpty && result != oldTag) {
+      final tempTagManager = tagManager.removeBaziTag(oldTag);
+      final newTagManager = tempTagManager.addBaziTag(result);
+      setState(() {
+        onTagManagerUpdated(newTagManager, oldTag, result); // 重命名操作
+      });
+    }
+  }
+
+  // 更新所有案例中的标签名称
+  Future<void> _updateTagInAllCases(String oldTag, String newTag) async {
+    final allCases = await StorageService.getSavedBaziCases();
+    for (final case_ in allCases) {
+      if (case_.baziInfo.tags?.contains(oldTag) == true) {
+        final updatedTags = case_.baziInfo.tags!.map((tag) => tag == oldTag ? newTag : tag).toList();
+        final updatedBaziInfo = case_.baziInfo.copyWith(tags: updatedTags);
+        final updatedCase = SavedBaziCase(
+          id: case_.id,
+          baziInfo: updatedBaziInfo,
+          baziResult: case_.baziResult,
+          userNote: case_.userNote,
+          aiAnalysisResults: case_.aiAnalysisResults,
+          createTime: case_.createTime,
+          updateTime: DateTime.now().toIso8601String(),
+        );
+        await StorageService.saveBaziCase(updatedCase);
+      }
+    }
+  }
+
+  // 从所有案例中删除标签
+  Future<void> _removeTagFromAllCases(String tagToRemove) async {
+    final allCases = await StorageService.getSavedBaziCases();
+    
+    // 确保"其他"标签存在
+    const otherTag = '其他';
+    final currentTagManager = await StorageService.getTagManager();
+    if (!currentTagManager.baziTags.contains(otherTag)) {
+      final updatedTagManager = currentTagManager.addBaziTag(otherTag);
+      await StorageService.saveTagManager(updatedTagManager);
+    }
+    
+    for (final case_ in allCases) {
+      if (case_.baziInfo.tags?.contains(tagToRemove) == true) {
+        final updatedTags = case_.baziInfo.tags!.where((tag) => tag != tagToRemove).toList();
+        
+        // 如果删除标签后案例没有任何标签，则添加"其他"标签
+        if (updatedTags.isEmpty) {
+          updatedTags.add(otherTag);
+        }
+        
+        final updatedBaziInfo = case_.baziInfo.copyWith(tags: updatedTags);
+        final updatedCase = SavedBaziCase(
+          id: case_.id,
+          baziInfo: updatedBaziInfo,
+          baziResult: case_.baziResult,
+          userNote: case_.userNote,
+          aiAnalysisResults: case_.aiAnalysisResults,
+          createTime: case_.createTime,
+          updateTime: DateTime.now().toIso8601String(),
+        );
+        await StorageService.saveBaziCase(updatedCase);
+      }
+    }
   }
 }
