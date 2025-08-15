@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_styles.dart';
@@ -423,6 +425,151 @@ ${!isUsingRealApi ? '❌ 当前使用模拟API' : '✅ 当前使用真实API'}
     }
   }
 
+  /// 导出数据
+  Future<void> _exportData() async {
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      final file = await StorageService.exportDataToFile();
+      
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('数据已导出到: ${file.path}'),
+            behavior: SnackBarBehavior.floating,
+            action: SnackBarAction(
+              label: '分享',
+              onPressed: () {
+                // 这里可以添加分享功能，比如使用 share_plus 包
+                // Share.shareFiles([file.path], text: '八字助手数据备份');
+              },
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('导出失败: $e'),
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  /// 导入数据
+  Future<void> _importData() async {
+    // 显示导入确认对话框
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('导入数据'),
+        content: const Text(
+          '导入数据将覆盖当前所有数据，建议先导出当前数据作为备份。\n\n'
+          '目前需要手动将备份文件复制到应用文档目录，然后选择文件进行导入。\n\n'
+          '确定要继续吗？'
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('取消'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('继续'),
+          ),
+        ],
+      ),
+    );
+
+    if (result != true) return;
+
+    // 显示文件名输入对话框
+    final controller = TextEditingController();
+    final fileName = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('选择备份文件'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('请输入备份文件名（不含路径）：'),
+            const SizedBox(height: 16),
+            TextField(
+              controller: controller,
+              decoration: const InputDecoration(
+                hintText: '例如：bazism_backup_1234567890.json',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('取消'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(controller.text.trim()),
+            child: const Text('导入'),
+          ),
+        ],
+      ),
+    );
+
+    if (fileName == null || fileName.isEmpty) return;
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      final directory = await getApplicationDocumentsDirectory();
+      final file = File('${directory.path}/$fileName');
+      
+      await StorageService.importDataFromFile(file);
+      
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('数据导入成功！请重启应用以刷新界面。'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        
+        // 重新加载设置
+        await _loadSettings();
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('导入失败: $e'),
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -766,10 +913,93 @@ ${!isUsingRealApi ? '❌ 当前使用模拟API' : '✅ 当前使用真实API'}
                     const Text('数据管理', style: AppStyles.titleMedium),
                     const SizedBox(height: AppStyles.spacingM),
                     const Text(
-                      '所有数据均存储在本地设备上，不会上传到服务器。',
+                      '所有数据均存储在本地设备上，不会上传到服务器。更换手机时可以导出数据到新设备。',
                       style: AppStyles.bodyMedium,
                     ),
                     const SizedBox(height: AppStyles.spacingL),
+                    
+                    // 数据统计信息
+                    FutureBuilder<Map<String, int>>(
+                      future: StorageService.getExportDataStats(),
+                      builder: (context, snapshot) {
+                        if (snapshot.hasData) {
+                          final stats = snapshot.data!;
+                          return Container(
+                            padding: const EdgeInsets.all(AppStyles.spacingM),
+                            decoration: BoxDecoration(
+                              color: AppColors.background,
+                              borderRadius: BorderRadius.circular(AppStyles.radiusS),
+                            ),
+                            child: Column(
+                              children: [
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    const Text('八字案例', style: AppStyles.bodyMedium),
+                                    Text('${stats['savedCases']} 个', style: AppStyles.bodyMedium),
+                                  ],
+                                ),
+                                const SizedBox(height: AppStyles.spacingXS),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    const Text('分析记录', style: AppStyles.bodyMedium),
+                                    Text('${stats['analysisHistory']} 个', style: AppStyles.bodyMedium),
+                                  ],
+                                ),
+                                const SizedBox(height: AppStyles.spacingXS),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    const Text('自定义插件', style: AppStyles.bodyMedium),
+                                    Text('${stats['customPlugins']} 个', style: AppStyles.bodyMedium),
+                                  ],
+                                ),
+                                const SizedBox(height: AppStyles.spacingXS),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    const Text('标签分类', style: AppStyles.bodyMedium),
+                                    Text('${stats['tags']} 个', style: AppStyles.bodyMedium),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          );
+                        } else {
+                          return const SizedBox.shrink();
+                        }
+                      },
+                    ),
+                    
+                    const SizedBox(height: AppStyles.spacingL),
+                    
+                    // 导出数据按钮
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: _isLoading ? null : _exportData,
+                        style: AppStyles.primaryButtonStyle,
+                        icon: const Icon(Icons.file_download),
+                        label: const Text('导出数据'),
+                      ),
+                    ),
+                    
+                    const SizedBox(height: AppStyles.spacingM),
+                    
+                    // 导入数据按钮
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: _isLoading ? null : _importData,
+                        icon: const Icon(Icons.file_upload),
+                        label: const Text('导入数据'),
+                      ),
+                    ),
+                    
+                    const SizedBox(height: AppStyles.spacingL),
+                    
+                    // 清空数据按钮
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton(

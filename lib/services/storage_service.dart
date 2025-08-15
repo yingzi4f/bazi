@@ -1,6 +1,9 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:path_provider/path_provider.dart';
 import '../models/bazi_info.dart';
+import '../widgets/bazi_case_selector.dart';
 
 class StorageService {
   static const String _currentBaziKey = 'currentBazi';
@@ -284,6 +287,9 @@ class StorageService {
     }
 
     await prefs.setString(_savedCasesKey, jsonEncode(cases));
+    
+    // 通知所有BaziCaseSelector刷新数据
+    BaziCaseSelectorRefreshNotifier.notifyRefresh();
   }
 
   /// 获取所有保存的八字案例
@@ -319,6 +325,9 @@ class StorageService {
           final cases = List<Map<String, dynamic>>.from(decoded);
           cases.removeWhere((caseData) => caseData['id'] == caseId);
           await prefs.setString(_savedCasesKey, jsonEncode(cases));
+          
+          // 通知所有BaziCaseSelector刷新数据
+          BaziCaseSelectorRefreshNotifier.notifyRefresh();
         }
       } catch (e) {
         print('删除案例失败: $e');
@@ -578,5 +587,110 @@ class StorageService {
     await prefs.remove(_dayunStartAgeKey);
     await prefs.remove(_customPluginsKey);
     await prefs.remove(_tagManagerKey);
+    await prefs.remove(_savedCasesKey);
+  }
+
+  /// 导出所有数据
+  static Future<String> exportAllData() async {
+    final prefs = await SharedPreferences.getInstance();
+    
+    final exportData = <String, dynamic>{
+      'exportTime': DateTime.now().toIso8601String(),
+      'appVersion': '1.0.0', // 可以从package.json或其他地方获取
+      'data': <String, dynamic>{},
+    };
+
+    // 导出所有关键数据
+    final keys = [
+      _currentBaziKey,
+      _baziHistoryKey, 
+      _analysisHistoryKey,
+      _savedCasesKey,
+      _customPluginsKey,
+      _tagManagerKey,
+      _appSettingsKey,
+      _customFunctionsKey,
+    ];
+
+    for (final key in keys) {
+      final value = prefs.getString(key);
+      if (value != null) {
+        exportData['data'][key] = value;
+      }
+    }
+
+    // 导出整数类型的设置
+    final intValue = prefs.getInt(_dayunStartAgeKey);
+    if (intValue != null) {
+      exportData['data'][_dayunStartAgeKey] = intValue;
+    }
+
+    return jsonEncode(exportData);
+  }
+
+  /// 将数据导出到文件
+  static Future<File> exportDataToFile() async {
+    final exportData = await exportAllData();
+    final directory = await getApplicationDocumentsDirectory();
+    final fileName = 'bazism_backup_${DateTime.now().millisecondsSinceEpoch}.json';
+    final file = File('${directory.path}/$fileName');
+    
+    await file.writeAsString(exportData);
+    return file;
+  }
+
+  /// 从JSON字符串导入数据
+  static Future<void> importDataFromJson(String jsonData) async {
+    try {
+      final importData = jsonDecode(jsonData) as Map<String, dynamic>;
+      final data = importData['data'] as Map<String, dynamic>;
+      
+      final prefs = await SharedPreferences.getInstance();
+      
+      // 导入所有数据
+      for (final entry in data.entries) {
+        final key = entry.key;
+        final value = entry.value;
+        
+        if (value is String) {
+          await prefs.setString(key, value);
+        } else if (value is int) {
+          await prefs.setInt(key, value);
+        } else if (value is bool) {
+          await prefs.setBool(key, value);
+        }
+      }
+      
+      // 通知BaziCaseSelector刷新数据
+      BaziCaseSelectorRefreshNotifier.notifyRefresh();
+      
+    } catch (e) {
+      throw Exception('导入数据失败: $e');
+    }
+  }
+
+  /// 从文件导入数据
+  static Future<void> importDataFromFile(File file) async {
+    if (!await file.exists()) {
+      throw Exception('备份文件不存在');
+    }
+    
+    final jsonData = await file.readAsString();
+    await importDataFromJson(jsonData);
+  }
+
+  /// 获取导出数据的统计信息
+  static Future<Map<String, int>> getExportDataStats() async {
+    final savedCases = await getSavedBaziCases();
+    final analysisHistory = await getAnalysisHistory();
+    final customPlugins = await getCustomPlugins();
+    final tagManager = await getTagManager();
+    
+    return {
+      'savedCases': savedCases.length,
+      'analysisHistory': analysisHistory.length,
+      'customPlugins': customPlugins.length,
+      'tags': tagManager.baziTags.length,
+    };
   }
 }

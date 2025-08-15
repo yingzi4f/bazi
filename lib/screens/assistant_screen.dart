@@ -383,7 +383,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
 
     final selectedCase = await showDialog<SavedBaziCase>(
       context: context,
-      builder: (context) => _CaseSelectionDialog(cases: savedCases),
+      builder: (context) => _CaseSelectionDialog(allCases: savedCases),
     );
 
     if (selectedCase != null && mounted) {
@@ -1256,10 +1256,62 @@ class __CharacterAnalogyDialogState extends State<_CharacterAnalogyDialog> {
 }
 
 /// 案例选择对话框
-class _CaseSelectionDialog extends StatelessWidget {
-  final List<SavedBaziCase> cases;
+class _CaseSelectionDialog extends StatefulWidget {
+  final List<SavedBaziCase> allCases;
 
-  const _CaseSelectionDialog({required this.cases});
+  const _CaseSelectionDialog({required this.allCases});
+
+  @override
+  State<_CaseSelectionDialog> createState() => _CaseSelectionDialogState();
+}
+
+class _CaseSelectionDialogState extends State<_CaseSelectionDialog> {
+  List<SavedBaziCase> _filteredCases = [];
+  List<String> _availableTags = [];
+  String? _selectedTag;
+  final TextEditingController _searchController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _searchController.addListener(_applyFilters);
+    _loadData();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadData() async {
+    final tagManager = await StorageService.getTagManager();
+    setState(() {
+      _availableTags = tagManager.baziTags;
+      _filteredCases = widget.allCases;
+      _applyFilters();
+    });
+  }
+
+  void _applyFilters() {
+    final searchText = _searchController.text.toLowerCase();
+    
+    setState(() {
+      _filteredCases = widget.allCases.where((case_) {
+        // 搜索过滤
+        final matchesSearch = searchText.isEmpty ||
+            case_.baziInfo.name?.toLowerCase().contains(searchText) == true ||
+            case_.userNote?.toLowerCase().contains(searchText) == true ||
+            case_.displayTitle.toLowerCase().contains(searchText);
+        
+        // 标签过滤
+        final matchesTag = _selectedTag == null ||
+            case_.baziInfo.tags?.contains(_selectedTag) == true;
+        
+        return matchesSearch && matchesTag;
+      }).toList();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1268,7 +1320,10 @@ class _CaseSelectionDialog extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppStyles.radiusL),
       ),
       child: Container(
-        constraints: const BoxConstraints(maxHeight: 600, maxWidth: 400),
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).size.height * 0.8,
+          maxWidth: 450,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -1289,42 +1344,158 @@ class _CaseSelectionDialog extends StatelessWidget {
               ),
             ),
             const Divider(height: 1),
-            // 案例列表
-            Flexible(
-              child: ListView.builder(
-                itemCount: cases.length,
-                itemBuilder: (context, index) {
-                  final caseItem = cases[index];
-                  return ListTile(
-                    title: Text(caseItem.displayTitle),
-                    subtitle: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${caseItem.baziInfo.birthDate} ${caseItem.baziInfo.birthTime}',
-                        ),
-                        Text(
-                          caseItem.formattedCreateTime,
-                          style: AppStyles.bodySmall.copyWith(
-                            color: AppColors.textSecondary,
+            
+            // 搜索框
+            Padding(
+              padding: const EdgeInsets.all(AppStyles.spacingM),
+              child: TextField(
+                controller: _searchController,
+                decoration: InputDecoration(
+                  hintText: '搜索姓名、备注...',
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: _searchController.text.isNotEmpty
+                      ? IconButton(
+                          icon: const Icon(Icons.clear),
+                          onPressed: () {
+                            _searchController.clear();
+                          },
+                        )
+                      : null,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppStyles.radiusS),
+                  ),
+                  isDense: true,
+                ),
+              ),
+            ),
+            
+            // 标签过滤
+            if (_availableTags.isNotEmpty) ...[
+              SizedBox(
+                height: 50,
+                child: ListView.builder(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: AppStyles.spacingM),
+                  itemCount: _availableTags.length + 1, // +1 for "全部"
+                  itemBuilder: (context, index) {
+                    if (index == 0) {
+                      final isSelected = _selectedTag == null;
+                      return Container(
+                        margin: const EdgeInsets.only(right: AppStyles.spacingS),
+                        child: FilterChip(
+                          label: const Text('全部'),
+                          selected: isSelected,
+                          onSelected: (_) {
+                            setState(() {
+                              _selectedTag = null;
+                              _applyFilters();
+                            });
+                          },
+                          selectedColor: AppColors.primary,
+                          labelStyle: TextStyle(
+                            color: isSelected ? Colors.white : AppColors.textPrimary,
                           ),
                         ),
-                      ],
-                    ),
-                    leading: CircleAvatar(
-                      backgroundColor: AppColors.primaryLight,
-                      child: Text(
-                        caseItem.baziInfo.name?.isNotEmpty == true
-                            ? caseItem.baziInfo.name![0]
-                            : '八',
-                        style: const TextStyle(color: Colors.white),
+                      );
+                    }
+                    
+                    final tag = _availableTags[index - 1];
+                    final isSelected = _selectedTag == tag;
+                    return Container(
+                      margin: const EdgeInsets.only(right: AppStyles.spacingS),
+                      child: FilterChip(
+                        label: Text(tag),
+                        selected: isSelected,
+                        onSelected: (_) {
+                          setState(() {
+                            _selectedTag = tag;
+                            _applyFilters();
+                          });
+                        },
+                        selectedColor: AppColors.primary,
+                        labelStyle: TextStyle(
+                          color: isSelected ? Colors.white : AppColors.textPrimary,
+                        ),
                       ),
-                    ),
-                    isThreeLine: true,
-                    onTap: () => Navigator.of(context).pop(caseItem),
-                  );
-                },
+                    );
+                  },
+                ),
               ),
+              const Divider(),
+            ],
+            
+            // 案例列表
+            Expanded(
+              child: _filteredCases.isEmpty
+                  ? const Padding(
+                      padding: EdgeInsets.all(AppStyles.spacingL),
+                      child: Center(
+                        child: Text(
+                          '没有找到匹配的案例',
+                          style: AppStyles.bodyMedium,
+                        ),
+                      ),
+                    )
+                  : ListView.builder(
+                      itemCount: _filteredCases.length,
+                      itemBuilder: (context, index) {
+                        final caseItem = _filteredCases[index];
+                        return ListTile(
+                          title: Text(caseItem.displayTitle),
+                          subtitle: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${caseItem.baziInfo.name ?? '未命名'} (${caseItem.baziInfo.gender == 'male' ? '男' : '女'})',
+                                style: AppStyles.bodySmall,
+                              ),
+                              Text(
+                                '${caseItem.baziInfo.birthDate} ${caseItem.baziInfo.birthTime}',
+                                style: AppStyles.bodySmall.copyWith(
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                              if (caseItem.baziInfo.tags != null && caseItem.baziInfo.tags!.isNotEmpty) ...[
+                                const SizedBox(height: 2),
+                                Wrap(
+                                  spacing: 4,
+                                  children: caseItem.baziInfo.tags!.map((tag) {
+                                    return Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.primary.withValues(alpha: 0.1),
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
+                                      child: Text(
+                                        tag,
+                                        style: const TextStyle(
+                                          fontSize: 10,
+                                          color: AppColors.primary,
+                                        ),
+                                      ),
+                                    );
+                                  }).toList(),
+                                ),
+                              ],
+                            ],
+                          ),
+                          leading: CircleAvatar(
+                            backgroundColor: AppColors.primaryLight,
+                            child: Text(
+                              caseItem.baziInfo.name?.isNotEmpty == true
+                                  ? caseItem.baziInfo.name![0]
+                                  : '八',
+                              style: const TextStyle(color: Colors.white),
+                            ),
+                          ),
+                          isThreeLine: true,
+                          onTap: () => Navigator.of(context).pop(caseItem),
+                        );
+                      },
+                    ),
             ),
           ],
         ),

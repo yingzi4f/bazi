@@ -54,6 +54,9 @@ dependencies:
   
   # JSON serialization
   json_annotation: ^4.8.1
+  
+  # File system paths
+  path_provider: ^2.1.0
 
 dev_dependencies:
   flutter_test:

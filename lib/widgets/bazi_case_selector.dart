@@ -20,36 +20,83 @@ class BaziCaseSelector extends StatefulWidget {
   State<BaziCaseSelector> createState() => _BaziCaseSelectorState();
 }
 
-class _BaziCaseSelectorState extends State<BaziCaseSelector> {
+/// 全局刷新通知器，用于通知所有BaziCaseSelector刷新数据
+class BaziCaseSelectorRefreshNotifier {
+  static final ValueNotifier<int> _refreshNotifier = ValueNotifier<int>(0);
+  
+  /// 通知所有选择器刷新数据
+  static void notifyRefresh() {
+    _refreshNotifier.value++;
+  }
+  
+  /// 获取刷新通知器
+  static ValueNotifier<int> get refreshNotifier => _refreshNotifier;
+}
+
+class _BaziCaseSelectorState extends State<BaziCaseSelector> 
+    with WidgetsBindingObserver {
   List<SavedBaziCase> _allCases = [];
   List<SavedBaziCase> _filteredCases = [];
   List<String> _availableTags = [];
   String? _selectedTag;
   final TextEditingController _searchController = TextEditingController();
   bool _isExpanded = false;
+  bool _isLoadingData = false;
 
   @override
   void initState() {
     super.initState();
     _searchController.addListener(_applyFilters);
+    WidgetsBinding.instance.addObserver(this);
+    
+    // 监听全局刷新通知
+    BaziCaseSelectorRefreshNotifier.refreshNotifier.addListener(_refreshData);
+    
     _loadData();
   }
 
   @override
   void dispose() {
     _searchController.dispose();
+    WidgetsBinding.instance.removeObserver(this);
+    BaziCaseSelectorRefreshNotifier.refreshNotifier.removeListener(_refreshData);
     super.dispose();
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    super.didChangeAppLifecycleState(state);
+    if (state == AppLifecycleState.resumed && mounted) {
+      // 应用恢复时刷新数据
+      _refreshData();
+    }
+  }
+
+  /// 刷新数据（避免重复调用）
+  void _refreshData() {
+    if (!_isLoadingData && mounted) {
+      _loadData();
+    }
+  }
+
   Future<void> _loadData() async {
-    final cases = await StorageService.getSavedBaziCases();
-    final tagManager = await StorageService.getTagManager();
+    if (_isLoadingData) return;
     
-    setState(() {
-      _allCases = cases;
-      _availableTags = tagManager.baziTags;
-      _applyFilters();
-    });
+    _isLoadingData = true;
+    try {
+      final cases = await StorageService.getSavedBaziCases();
+      final tagManager = await StorageService.getTagManager();
+      
+      if (mounted) {
+        setState(() {
+          _allCases = cases;
+          _availableTags = tagManager.baziTags;
+          _applyFilters();
+        });
+      }
+    } finally {
+      _isLoadingData = false;
+    }
   }
 
   void _applyFilters() {
