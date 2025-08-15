@@ -1166,13 +1166,12 @@ class _ResultScreenState extends State<ResultScreen> {
 
     final result = await showDialog<bool>(
       context: context,
-      builder:
-          (context) => SaveCaseDialog(
-            baziInfo: _baziInfo!,
-            baziResult: _baziResult,
-            aiAnalysisResults:
-                _aiAnalysisResults.isEmpty ? null : _aiAnalysisResults,
-          ),
+      builder: (context) => SaveCaseDialog(
+        baziInfo: _baziInfo!,
+        baziResult: _baziResult,
+        aiAnalysisResults:
+            _aiAnalysisResults.isEmpty ? null : _aiAnalysisResults,
+      ),
     );
 
     // 如果保存成功，可以在这里做额外的处理

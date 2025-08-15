@@ -69,33 +69,40 @@ class _SaveCaseDialogState extends State<SaveCaseDialog> {
         borderRadius: BorderRadius.circular(AppStyles.radiusL),
       ),
       child: Container(
-        padding: const EdgeInsets.all(AppStyles.spacingL),
         constraints: const BoxConstraints(maxWidth: 400, maxHeight: 600),
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // 标题
-            Row(
-              children: [
-                const Icon(
-                  Icons.save_outlined,
-                  color: AppColors.primary,
-                  size: 24,
-                ),
-                const SizedBox(width: AppStyles.spacingS),
-                const Text('保存八字案例', style: AppStyles.titleMedium),
-                const Spacer(),
-                IconButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close),
-                  iconSize: 20,
-                ),
-              ],
+            // 固定的标题区域
+            Container(
+              padding: const EdgeInsets.all(AppStyles.spacingL),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.save_outlined,
+                    color: AppColors.primary,
+                    size: 24,
+                  ),
+                  const SizedBox(width: AppStyles.spacingS),
+                  const Text('保存八字案例', style: AppStyles.titleMedium),
+                  const Spacer(),
+                  IconButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close),
+                    iconSize: 20,
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: AppStyles.spacingM),
 
-            // 基本信息显示
+            // 可滚动的内容区域
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: AppStyles.spacingL),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // 基本信息显示
             Container(
               decoration: AppStyles.cardDecoration,
               child: Column(
@@ -192,10 +199,9 @@ class _SaveCaseDialogState extends State<SaveCaseDialog> {
                         ],
                       ),
                     ),
-                    Flexible(
-                      child: Container(
-                        constraints: const BoxConstraints(maxHeight: 200),
-                        child: SingleChildScrollView(
+                    Container(
+                      constraints: const BoxConstraints(maxHeight: 200),
+                      child: SingleChildScrollView(
                           child: Column(
                             children:
                                 widget.aiAnalysisResults!.keys.map((key) {
@@ -250,42 +256,57 @@ class _SaveCaseDialogState extends State<SaveCaseDialog> {
                                 }).toList(),
                           ),
                         ),
-                      ),
                     ),
                   ],
                 ),
               ),
               const SizedBox(height: AppStyles.spacingM),
             ],
+                  ],
+                ),
+              ),
+            ),
 
-            // 按钮区域
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                TextButton(
-                  onPressed:
-                      _isLoading ? null : () => Navigator.of(context).pop(),
-                  child: const Text('取消'),
-                ),
-                const SizedBox(width: AppStyles.spacingS),
-                ElevatedButton(
-                  onPressed: _isLoading ? null : _saveCaseToStorage,
-                  style: AppStyles.primaryButtonStyle,
-                  child:
-                      _isLoading
-                          ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                Colors.white,
+            // 固定的按钮区域
+            Container(
+              padding: const EdgeInsets.all(AppStyles.spacingL),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TextButton(
+                    onPressed:
+                        _isLoading ? null : () => Navigator.of(context).pop(),
+                    child: const Text('取消'),
+                  ),
+                  const SizedBox(width: AppStyles.spacingS),
+                  ElevatedButton(
+                    onPressed: _isLoading ? null : () {
+                      print('保存按钮被点击，_isLoading: $_isLoading');
+                      _saveCaseToStorage();
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      elevation: 2,
+                    ),
+                    child:
+                        _isLoading
+                            ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                valueColor: AlwaysStoppedAnimation<Color>(
+                                  Colors.white,
+                                ),
                               ),
-                            ),
-                          )
-                          : const Text('保存'),
-                ),
-              ],
+                            )
+                            : const Text('保存'),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -294,6 +315,7 @@ class _SaveCaseDialogState extends State<SaveCaseDialog> {
   }
 
   Future<void> _saveCaseToStorage() async {
+    print('_saveCaseToStorage 方法被调用');
     setState(() {
       _isLoading = true;
     });

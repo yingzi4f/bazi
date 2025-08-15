@@ -24,11 +24,23 @@ class LiunianSimplePicker extends StatefulWidget {
 class _LiunianSimplePickerState extends State<LiunianSimplePicker> {
   late List<LiunianDetailData> _liunianData;
   int _currentIndex = 0;
+  late ScrollController _scrollController;
 
   @override
   void initState() {
     super.initState();
+    _scrollController = ScrollController();
     _generateLiunianData();
+    // 在下一帧滚动到当前年份
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _scrollToCurrentYear();
+    });
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
   }
 
   /// 生成从出生到100岁的流年数据
@@ -76,6 +88,18 @@ class _LiunianSimplePickerState extends State<LiunianSimplePicker> {
       if (year == currentYear) {
         _currentIndex = i;
       }
+    }
+  }
+
+  /// 滚动到当前年份
+  void _scrollToCurrentYear() {
+    if (_scrollController.hasClients && _currentIndex > 0) {
+      final double offset = _currentIndex * 80.0; // 80.0 是 itemExtent
+      _scrollController.animateTo(
+        offset,
+        duration: const Duration(milliseconds: 500),
+        curve: Curves.easeInOut,
+      );
     }
   }
 
@@ -150,25 +174,6 @@ class _LiunianSimplePickerState extends State<LiunianSimplePicker> {
                     color: Colors.white,
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const Spacer(),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white24,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Text(
-                    'AI分析',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                    ),
                   ),
                 ),
               ],
@@ -248,6 +253,7 @@ class _LiunianSimplePickerState extends State<LiunianSimplePicker> {
             child: Container(
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: ListView.builder(
+                controller: _scrollController,
                 scrollDirection: Axis.horizontal,
                 itemExtent: 80.0,
                 itemCount: _liunianData.length,
